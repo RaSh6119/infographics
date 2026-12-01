@@ -1,0 +1,15 @@
+# Candidate training-time visual judge: Qwen3-VL-32B, likely the strongest at documents and charts
+# that fits on one H100. Same family as a Qwen policy, so it may favour the policy's style; if it
+# is chosen, keep the checklist a large share of the reward. Served by vLLM on GPU 1, e.g.:
+#   CUDA_VISIBLE_DEVICES=1 vllm serve Qwen/Qwen3-VL-32B-Instruct --revision <checkpoint> \
+#     --port 8001 --max-model-len 16384
+# BF16 (~66 GB) leaves little room for the KV cache on 80 GB; an FP8 copy (~35 GB) is the
+# fallback if vLLM runs short of memory. Pass the judge sanity test before using it for training.
+name: qwen3-vl-32b-judge
+backend: openai_compatible
+model: Qwen/Qwen3-VL-32B-Instruct
+# Pin the Hugging Face commit before the first run; the loader refuses FILL_IN.
+checkpoint: FILL_IN
+quantization: null  # BF16
+base_url: http://localhost:8001/v1
+max_tokens: 256

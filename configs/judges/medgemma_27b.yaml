@@ -1,0 +1,16 @@
+# Candidate training-time visual judge: MedGemma 27B, already on the 2x H100 server. A different
+# family from a Qwen policy, so it shouldn't favour the policy's own style. Only the multimodal
+# model (google/medgemma-27b-it) can judge screenshots; medgemma-27b-text-it is text only.
+# Served by vLLM on GPU 1 (~55 GB in BF16), e.g.:
+#   CUDA_VISIBLE_DEVICES=1 vllm serve <path to the model on the server> \
+#     --served-model-name google/medgemma-27b-it --port 8001 --max-model-len 16384
+# Pass the judge sanity test (gold pages vs damaged copies) before using it for training.
+name: medgemma-27b-judge
+backend: openai_compatible
+model: google/medgemma-27b-it
+# The server copy's Hugging Face commit (from its folder or the download's refs/main); the loader
+# refuses FILL_IN.
+checkpoint: FILL_IN
+quantization: null  # BF16
+base_url: http://localhost:8001/v1
+max_tokens: 256

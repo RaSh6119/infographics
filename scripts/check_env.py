@@ -90,6 +90,23 @@ def fonts():
     return "PASS", "Poppins and Inter installed"
 
 
+# Fonts that Chromium may use for "Arial". Liberation Sans has Arial's character widths, so text
+# wraps the same; the gold pages' calibration was rendered with it. Anything else (often DejaVu
+# Sans, which is wider) changes the layout and the reward.
+ARIAL_FONTS = ("arial", "liberation sans")
+
+
+def arial():
+    if not shutil.which("fc-match"):  # Windows and macOS ship Arial
+        return "PASS", "no fontconfig; assuming the system Arial"
+    family = subprocess.run(["fc-match", "-f", "%{family}", "Arial"],
+                            capture_output=True, text=True).stdout.split(",")[0].strip()
+    if family.lower() in ARIAL_FONTS:
+        return "PASS", f"Arial renders as {family}"
+    return "FAIL", (f"Arial renders as {family!r}, which changes text widths; install Liberation "
+                    "Sans (sudo apt install fonts-liberation) and run fc-cache -f")
+
+
 def reference_images():
     from infographics.setups.builders import FEW_SHOT_DIR, FEW_SHOT_IMAGES
 
@@ -134,6 +151,7 @@ def main() -> None:
     check("Python 3.11+", python_version)
     check("GPU", gpu)
     check("Render and OCR", render_and_ocr)
+    check("Arial (fine-tuning and reward)", arial)
     check("Fonts", fonts)
     check("Dev prompts", prompts)
     check("Setup 2 reference images", reference_images)

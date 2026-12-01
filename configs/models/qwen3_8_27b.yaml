@@ -1,5 +1,6 @@
 # Qwen3.8-27B (official Qwen repo, Apache 2.0, image + text input) served by vLLM on the
-# RTX PRO 6000 Blackwell 96 GB workstation. See docs/workstation_runbook.md.
+# RTX PRO 6000 Blackwell 96 GB workstation (see docs/workstation_runbook.md); on the 2x H100
+# server it is served on GPU 0, the judge on GPU 1.
 # Settings match qwen3_5_9b.yaml so the two compare cleanly: BF16, thinking off, the shared
 # temperature (0.2) and no presence/repetition penalty, although the card recommends
 # temperature 0.7 and presence_penalty 1.5 for non-thinking mode.

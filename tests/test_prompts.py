@@ -23,6 +23,8 @@ def test_dev_set_loads_with_every_type_plus_the_pilot_prompt():
     assert prompts[-1].id == "pilot_list_001"
 
 
+@pytest.mark.skipif(not (DATA / "prompts.jsonl").exists(),
+                    reason="prompts.jsonl is gitignored; only on machines that have it")
 def test_students_prompts_are_not_accepted_as_a_test_set():
     with pytest.raises(ValueError, match="missing"):
         load_prompts(DATA / "prompts.jsonl")

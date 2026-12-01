@@ -74,7 +74,12 @@ pip install -r requirements-harness.txt
 playwright install --with-deps chromium   # without sudo: playwright install chromium
 ```
 
-Fonts, so pages render in the reference style instead of falling back to Arial (no sudo needed):
+Fine-tuning and the reward use Arial, which must render as Arial or Liberation Sans (same text
+widths; the gold pages were calibrated with Liberation Sans). `check_env.py` fails otherwise; the
+fix is `sudo apt install fonts-liberation && fc-cache -f` (Playwright's `--with-deps` usually
+installs it already).
+
+Fonts for setups 1-5, so pages render in the reference style instead of falling back to Arial (no sudo needed):
 
 ```bash
 mkdir -p ~/.local/share/fonts && cd ~/.local/share/fonts

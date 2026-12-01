@@ -1,4 +1,5 @@
-# Qwen3.5-9B served by vLLM on the RTX PRO 6000 Blackwell 96 GB workstation (not an H100). See docs/workstation_runbook.md.
+# Qwen3.5-9B served by vLLM. First used on the RTX PRO 6000 Blackwell 96 GB workstation (see
+# docs/workstation_runbook.md); on the 2x H100 server it is served on GPU 0, the judge on GPU 1.
 name: qwen3.5-9b
 backend: openai_compatible
 model: Qwen/Qwen3.5-9B
