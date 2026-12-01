@@ -1,0 +1,13 @@
+# Training-time visual judge (plan Phase 1, reward step 3), served by vLLM on GPU 1 of the 2x H100
+# server, e.g.:
+#   CUDA_VISIBLE_DEVICES=1 vllm serve Qwen/Qwen3-VL-8B-Instruct --revision <checkpoint> --port 8001
+# The evaluation judge is a frontier model instead (a different model, so the policy isn't graded
+# by the same judge it was trained against).
+name: qwen3-vl-8b-judge
+backend: openai_compatible
+model: Qwen/Qwen3-VL-8B-Instruct
+# Pin the Hugging Face commit before the first run; the loader refuses FILL_IN.
+checkpoint: FILL_IN
+quantization: null  # BF16
+base_url: http://localhost:8001/v1
+max_tokens: 256

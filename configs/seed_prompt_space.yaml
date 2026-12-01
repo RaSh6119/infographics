@@ -1,0 +1,46 @@
+# How the gold pages' prompts (data/infographics_html/seeds.jsonl) are varied into GRPO prompts by
+# scripts/make_seed_prompt_set.py. Titles, labels, pictures and key messages are never rewritten,
+# so no variant states anything the clinician-approved page doesn't.
+#
+# Drafted by Claude on 2026-11-30 for review. The worksheet prompts (configs/prompt_space.yaml) use
+# PrEP audiences; these pages are about HIV treatment, so they get their own.
+
+version: 1
+
+# A variant's audience is the seed's own or one of these. "public" is for seeds written for the
+# general public (12 "Who has HIV?"); "treatment" for the rest.
+audiences:
+  treatment:
+    - "people living with HIV"
+    - "people newly diagnosed with HIV"
+    - "people starting HIV treatment"
+    - "people living with HIV and their families"
+    - "young adults living with HIV"
+  public:
+    - "the general public"
+    - "families and friends of people living with HIV"
+    - "young adults"
+    - "community members"
+
+# Same notes as configs/prompt_space.yaml, minus the PrEP-shot one about needles.
+cultural_notes:
+  - "Show people of different ages and body types, without stereotypes."
+  - "Use gender-neutral figures."
+  - "Keep the tone warm and non-judgmental."
+  - "Use simple symbols instead of drawing body parts."
+notes_per_prompt: [0, 2]
+
+# Lists and processes with more than 3 variable items drop up to this many (never below 3).
+max_items_dropped: 3
+# Share of variants that leave out each optional section. Without "Layout:" the model chooses the
+# layout itself; without "Main message:" and "Pictures:" a prompt looks like the worksheet test
+# prompts, which have no source for either.
+drop_share:
+  message: 0.3
+  layout: 0.3
+  pictures: 0.3
+
+# Prompts per seed, the seed's own prompt included.
+per_seed:
+  train: 25
+  val: 6

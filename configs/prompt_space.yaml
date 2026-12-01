@@ -1,0 +1,34 @@
+# The non-fact parts of a generated prompt: who it is for, design notes and the closing label.
+# Facts come only from the fact bank (data/facts/prep_worksheet.yaml).
+#
+# Drafted by Claude on 2026-11-29 for review. None of these add medical facts. Audiences and notes
+# follow the system prompt's rule against imagery or wording that targets or stereotypes a group.
+#
+# `cultural_notes` reach only the visual judge and the human review: rules can't check them.
+# `calls_to_action` become required text. A blueprint's own `cta_options` replace this list.
+
+version: 1
+
+audiences:
+  - "patients"
+  - "patients new to PrEP"
+  - "patients already taking PrEP pills"
+  - "patients considering PrEP shots"
+  - "young adults"
+  - "patients and their partners"
+
+cultural_notes:
+  - "Show people of different ages and body types, without stereotypes."
+  - "Use gender-neutral figures."
+  - "Keep the tone warm and non-judgmental."
+  - "Do not show needles in close-up."
+  - "Use simple symbols instead of drawing body parts."
+
+# How many cultural notes each prompt gets (sampled without replacement).
+cultural_notes_per_prompt: [0, 2]
+
+calls_to_action:
+  - "Ask your provider about PrEP"
+  - "Talk with your provider"
+  - "Questions? Ask your care team"
+  - "Ask which option fits you"

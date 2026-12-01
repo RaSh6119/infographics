@@ -18,6 +18,17 @@ Warnings (console errors, content wider than 1080 px) are recorded but do not fa
 Usage:
     with Renderer() as renderer:
         result = renderer.render(html, "runs/example/render.png")
+
+With inspect=True (used by the fine-tuning rewards, src/infographics/rewards/), a page that rendered
+without failures is also inspected: every visible text node's words, boxes, font size, colour and
+clipping are read from the DOM, and two more screenshots are taken with injected styles:
+
+    <name>.notext.png    the same page with text glyphs made transparent
+    <name>.textonly.png  only the text, in black on white, with everything else hidden
+
+Comparing the three shows whether each piece of text was actually drawn where it sits, so text that
+is hidden, covered by an icon, clipped, or the same colour as its background can't pass as present.
+None of this changes the main screenshot.
 """
 
 from __future__ import annotations
@@ -43,6 +54,8 @@ BLANK_TOLERANCE = 8
 BLANK_MIN_DRAWN_PIXELS = 50
 
 CLOSE_TIMEOUT_S = 5.0
+NOTEXT_SUFFIX = ".notext.png"
+TEXTONLY_SUFFIX = ".textonly.png"
 MAX_DETAIL_CHARS = 300
 
 # The page is served from this address so relative links arrive as requests that can be
@@ -77,6 +90,109 @@ async (settleMs) => {
 """
 
 
+# Every rendered text node, with its boxes in page coordinates. SVG font sizes are scaled by the
+# element's transform, so a 10-unit font in a viewBox drawn at 3x counts as 30 px.
+TEXT_ITEMS_JS = """
+() => {
+  const SKIP = new Set(["script", "style", "noscript", "template", "title", "desc", "metadata",
+    "defs", "clippath", "mask", "pattern", "symbol", "marker", "lineargradient", "radialgradient"]);
+  const skipped = (element) => {
+    for (let e = element; e; e = e.parentElement) {
+      if (SKIP.has(e.tagName.toLowerCase())) return true;
+    }
+    return false;
+  };
+  const clippers = (element) => {
+    const boxes = [];
+    // Starts at the text's own element: a box with overflow: hidden clips its own text.
+    for (let e = element; e && e !== document.documentElement; e = e.parentElement) {
+      const style = getComputedStyle(e);
+      if (style.overflowX !== "visible" || style.overflowY !== "visible") {
+        const r = e.getBoundingClientRect();
+        boxes.push([r.left, r.top, r.right, r.bottom]);
+      }
+    }
+    return boxes;
+  };
+  const items = [];
+  const root = document.body || document.documentElement;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const text = node.textContent.replace(/\\s+/g, " ").trim();
+    const element = node.parentElement;
+    if (!text || !element || skipped(element)) continue;
+    const isSvg = element instanceof SVGElement;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    let rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+    if (!rects.length && isSvg) {
+      const r = element.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) rects = [r];
+    }
+    if (!rects.length) continue;  // display: none, or nothing laid out
+    const style = getComputedStyle(element);
+    let fontPx = parseFloat(style.fontSize) || 0;
+    if (isSvg && element.getScreenCTM) {
+      const m = element.getScreenCTM();
+      if (m) fontPx *= Math.hypot(m.a, m.b);
+    }
+    const x = window.scrollX, y = window.scrollY;
+    const shift = (b) => [b[0] + x, b[1] + y, b[2] + x, b[3] + y];
+    items.push({
+      text,
+      svg: isSvg,
+      rects: rects.map((r) => shift([r.left, r.top, r.right, r.bottom])),
+      clips: clippers(element).map(shift),
+      font_px: Math.round(fontPx * 100) / 100,
+      font_weight: parseInt(style.fontWeight, 10) || 400,
+      font_family: style.fontFamily,
+      color: isSvg ? style.fill : style.color,
+    });
+  }
+  return items;
+}
+"""
+
+# Hides text glyphs only. `color` is left alone because icons and borders often use currentColor.
+HIDE_TEXT_CSS = """
+*, *::before, *::after {
+  -webkit-text-fill-color: transparent !important;
+  -webkit-text-stroke-width: 0 !important;
+  text-shadow: none !important;
+}
+svg text, svg tspan, svg textPath { fill: transparent !important; stroke: transparent !important; }
+"""
+
+# Everything but text is hidden; text is black and fully opaque. Visibility, opacity and colour
+# don't change layout, so the text sits exactly where it does in the main screenshot.
+TEXT_ONLY_CSS = """
+html, body { background: #fff !important; }
+*, *::before, *::after {
+  background: transparent !important;
+  border-color: transparent !important;
+  outline-color: transparent !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  text-decoration-color: transparent !important;
+  -webkit-text-fill-color: #000 !important;
+  -webkit-text-stroke-width: 0 !important;
+  opacity: 1 !important;
+  filter: none !important;
+  mix-blend-mode: normal !important;
+  visibility: visible !important;
+}
+img, video, canvas, iframe, object, embed { visibility: hidden !important; }
+svg *:not(text):not(tspan):not(textPath) { visibility: hidden !important; }
+/* HTML inside an SVG foreignObject is text too. The :not(#x) adds an id's worth of specificity,
+   so this beats the rule above. */
+svg foreignObject *:not(#__never__) { visibility: visible !important; }
+svg text, svg tspan, svg textPath {
+  visibility: visible !important; fill: #000 !important; stroke: none !important;
+}
+"""
+
+
 @dataclass
 class Failure:
     kind: str
@@ -91,13 +207,24 @@ class RenderResult:
     elapsed_s: float = 0.0
     failures: list[Failure] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    # Set only by render(..., inspect=True) on a page without failures: text_items, notext_png,
+    # textonly_png. See the module docstring.
+    inspection: dict | None = None
 
     @property
     def ok(self) -> bool:
         return not self.failures
 
     def to_dict(self) -> dict:
-        return {"ok": self.ok, **asdict(self)}
+        record = {"ok": self.ok, **asdict(self)}
+        if record["inspection"] is None:
+            del record["inspection"]  # keeps run records unchanged for ordinary runs
+        return record
+
+
+def _inspection_paths(out_png: Path) -> tuple[Path, Path]:
+    stem = out_png.with_suffix("")
+    return Path(f"{stem}{NOTEXT_SUFFIX}"), Path(f"{stem}{TEXTONLY_SUFFIX}")
 
 
 def _shorten(text: str) -> str:
@@ -133,14 +260,16 @@ class Renderer:
         self._loop.run_until_complete(self._playwright.stop())
         self._loop.close()
 
-    def render(self, html: str, out_png: str | Path) -> RenderResult:
-        return self._loop.run_until_complete(self._render(html, Path(out_png)))
+    def render(self, html: str, out_png: str | Path, inspect: bool = False) -> RenderResult:
+        return self._loop.run_until_complete(self._render(html, Path(out_png), inspect))
 
-    async def _render(self, html: str, out_png: Path) -> RenderResult:
+    async def _render(self, html: str, out_png: Path, inspect: bool = False) -> RenderResult:
         start = time.perf_counter()
         result = RenderResult()
         out_png.parent.mkdir(parents=True, exist_ok=True)
-        out_png.unlink(missing_ok=True)  # a failed rerun must not leave an old image behind
+        # A failed rerun must not leave an old image behind.
+        for path in (out_png, *_inspection_paths(out_png)):
+            path.unlink(missing_ok=True)
 
         if not self._browser.is_connected():
             await self._restart_browser()
@@ -155,7 +284,9 @@ class Renderer:
             offline=True,
         )
         try:
-            await asyncio.wait_for(self._capture(context, html, out_png, result), self.timeout_s)
+            await asyncio.wait_for(
+                self._capture(context, html, out_png, result, inspect), self.timeout_s
+            )
         except asyncio.TimeoutError:
             result.failures.append(Failure("timeout", f"exceeded {self.timeout_s:g} s"))
         except PlaywrightError as error:
@@ -169,7 +300,9 @@ class Renderer:
         result.elapsed_s = round(time.perf_counter() - start, 3)
         return result
 
-    async def _capture(self, context, html: str, out_png: Path, result: RenderResult) -> None:
+    async def _capture(
+        self, context, html: str, out_png: Path, result: RenderResult, inspect: bool = False
+    ) -> None:
         async def handle_request(route) -> None:
             url = route.request.url
             if url == PAGE_URL:
@@ -216,6 +349,19 @@ class Renderer:
             result.failures.append(Failure("blank", "page has no text or graphics"))
         elif _is_blank_image(out_png):
             result.failures.append(Failure("blank", "nothing visible was drawn"))
+
+        if inspect and not result.failures:
+            result.inspection = await self._inspect(page, out_png)
+
+    async def _inspect(self, page, out_png: Path) -> dict:
+        items = await page.evaluate(TEXT_ITEMS_JS)
+        notext_png, textonly_png = _inspection_paths(out_png)
+        style = await page.add_style_tag(content=HIDE_TEXT_CSS)
+        await page.screenshot(path=str(notext_png), full_page=True, animations="disabled")
+        await style.evaluate("node => node.remove()")
+        await page.add_style_tag(content=TEXT_ONLY_CSS)
+        await page.screenshot(path=str(textonly_png), full_page=True, animations="disabled")
+        return {"text_items": items, "notext_png": str(notext_png), "textonly_png": str(textonly_png)}
 
     async def _close_browser(self) -> None:
         try:

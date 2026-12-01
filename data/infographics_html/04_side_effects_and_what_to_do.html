@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Side effects and what to do</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Pacifico&family=Gochi+Hand&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; }
+  .sheet { width: 100%; max-width: 2488px; margin: 0 auto; }
+  svg { display: block; width: 100%; height: auto; }
+  :root {
+    --navy:   #08344C;
+    --sky:    #52B5D7;
+    --lsky:   #BCDDEE;
+    --blue:   #2A76BC;
+    --green:  #68AA68;
+    --red:    #EB4F42;
+    --peri:   #7394CD;
+    --pill:   #6583BD;
+    --inf:    #6689AA;
+    --gray:   #B3B3B3;
+    --dgray:  #929191;
+    --lgray:  #D9D9D9;
+    --cream:  #EED394;
+    --cream2: #D3B27E;
+    --yellow: #EFBB27;
+    --cd4:    #FAD51F;
+    --purple: #7768AE;
+    --teal:   #569BBE;
+    --bact:   #AEC45A;
+    --star:   #F4E84D;
+    --slate:  #2C5366;
+    --cross:  #E3352B;
+  }
+  .font  { font-family: "Myriad Pro", "Source Sans 3", "Source Sans Pro", "Segoe UI", Helvetica, Arial, sans-serif; }
+  .title { font-size: 112px; fill: var(--navy); }
+  .label { fill: var(--navy); text-anchor: middle; }
+  .code  { font-size: 80px; fill: var(--sky); text-anchor: end; }
+  .hand  { font-family: "Gochi Hand", "Comic Sans MS", cursive; }
+</style>
+</head>
+<body>
+<div class="sheet">
+<svg viewBox="0 0 2488 1738" xmlns="http://www.w3.org/2000/svg" class="font" role="img" aria-labelledby="t">
+  <title id="t">Side effects and what to do</title>
+
+  <defs>
+    <!-- medicine bottle, 86 x 146, origin top-left -->
+    <g id="bottle">
+      <rect x="2" y="30" width="82" height="114" rx="12" fill="#fff" stroke="var(--navy)" stroke-width="2.5"/>
+      <rect x="0" y="2" width="86" height="28" rx="4" fill="#fff" stroke="var(--navy)" stroke-width="2.5"/>
+      <g stroke="var(--navy)" stroke-width="2">
+        <line x1="11" y1="11" x2="11" y2="30"/><line x1="20.5" y1="11" x2="20.5" y2="30"/>
+        <line x1="30" y1="11" x2="30" y2="30"/><line x1="39.5" y1="11" x2="39.5" y2="30"/>
+        <line x1="49" y1="11" x2="49" y2="30"/><line x1="58.5" y1="11" x2="58.5" y2="30"/>
+        <line x1="68" y1="11" x2="68" y2="30"/><line x1="77" y1="11" x2="77" y2="30"/>
+      </g>
+      <rect x="10" y="58" width="66" height="56" rx="5" fill="#fff" stroke="var(--navy)" stroke-width="2"/>
+      <path d="M43,86 C37,76 22,76 22,86 C22,96 37,96 43,86 C49,76 64,76 64,86 C64,96 49,96 43,86 Z" fill="none" stroke="var(--inf)" stroke-width="8"/>
+    </g>
+
+    <!-- small two-tone capsule (bottle companion), centred -->
+    <g id="pill">
+      <rect x="-18" y="-7" width="36" height="14" rx="7" fill="var(--peri)"/>
+      <path d="M0,-7 H11 A7,7 0 0 1 11,7 H0 Z" fill="var(--pill)"/>
+      <line x1="0" y1="-7" x2="0" y2="7" stroke="#fff" stroke-width="1.5"/>
+    </g>
+
+    <!-- big flat capsule, 110 x 40, centred, horizontal -->
+    <g id="cap">
+      <rect x="-55" y="-20" width="110" height="40" rx="20" fill="var(--pill)"/>
+      <line x1="8" y1="-20" x2="8" y2="20" stroke="#D6E0F0" stroke-width="2.5"/>
+    </g>
+
+    <path id="star" d="M0,-10 L2.9,-3.1 L9.5,-3.1 L4.3,1.6 L6.2,8.5 L0,4.6 L-6.2,8.5 L-4.3,1.6 L-9.5,-3.1 L-2.9,-3.1 Z" fill="var(--star)"/>
+    <path id="heart" d="M0,10 C-5,4 -16,-2 -16,-10 C-16,-18 -5,-20 0,-12 C5,-20 16,-18 16,-10 C16,-2 5,4 0,10 Z" fill="var(--red)"/>
+
+    <!-- boxing glove, centred -->
+    <g id="glove">
+      <path d="M-12,-16 C-2,-22 14,-18 15,-4 C16,8 9,16 -1,17 L-11,17 C-15,12 -16,4 -15,-4 Z" fill="var(--red)"/>
+      <path d="M-14,-6 C-22,-10 -25,2 -16,5" fill="var(--red)" stroke="#fff" stroke-width="1.5"/>
+      <rect x="-11" y="15" width="12" height="8" fill="var(--red)"/>
+    </g>
+
+    <!-- virus (colour from currentColor), r=28 body -->
+    <g id="virus">
+      <g stroke="currentColor" stroke-width="5" stroke-linecap="round">
+        <line x1="0" y1="-26" x2="0" y2="-40"/><line x1="0" y1="26" x2="0" y2="40"/>
+        <line x1="-26" y1="0" x2="-40" y2="0"/><line x1="26" y1="0" x2="40" y2="0"/>
+        <line x1="-18" y1="-18" x2="-29" y2="-29"/><line x1="18" y1="-18" x2="29" y2="-29"/>
+        <line x1="-18" y1="18" x2="-29" y2="29"/><line x1="18" y1="18" x2="29" y2="29"/>
+      </g>
+      <g fill="currentColor">
+        <ellipse cx="0" cy="-42" rx="7" ry="4"/><ellipse cx="0" cy="43" rx="9" ry="6"/>
+        <ellipse cx="-42" cy="0" rx="4" ry="7"/><ellipse cx="42" cy="0" rx="4" ry="7"/>
+        <circle cx="-31" cy="-31" r="6"/><circle cx="31" cy="-31" r="5"/>
+        <circle cx="-31" cy="31" r="5"/><circle cx="31" cy="31" r="6"/>
+        <circle cx="-25" cy="-25" r="11"/>
+        <circle cx="0" cy="0" r="29"/>
+      </g>
+    </g>
+    <g id="hiv" color="var(--purple)"><use href="#virus"/><text y="7" text-anchor="middle" font-size="21" font-weight="700" fill="#fff">HIV</text></g>
+    <g id="hivgray" color="#BDB9C8"><use href="#virus"/><text y="7" text-anchor="middle" font-size="21" font-weight="700" fill="#fff" stroke="#9E9AAA" stroke-width="0.6">HIV</text></g>
+    <g id="flu" color="var(--teal)"><use href="#virus"/><text y="8" text-anchor="middle" font-size="23" fill="#fff">FLU</text></g>
+
+    <!-- CD4 boxer, gloves up (circle r=24) -->
+    <g id="cd4up">
+      <g fill="none" stroke="var(--navy)" stroke-width="4.5" stroke-linecap="round">
+        <path d="M-23,8 C-34,4 -36,-8 -32,-18"/><path d="M23,8 C34,4 36,-8 32,-18"/>
+      </g>
+      <use href="#glove" transform="translate(-34,-34) rotate(-10) scale(0.8)"/>
+      <use href="#glove" transform="translate(34,-34) scale(-0.8,0.8) rotate(-10)"/>
+      <circle r="24" fill="var(--cd4)"/>
+      <text y="5" text-anchor="middle" font-size="14" font-weight="700" fill="var(--navy)">CD4</text>
+    </g>
+    <!-- CD4 boxer, gloves down -->
+    <g id="cd4down">
+      <g fill="none" stroke="var(--navy)" stroke-width="4.5" stroke-linecap="round">
+        <path d="M-23,-8 C-34,-4 -36,8 -32,18"/><path d="M23,-8 C34,-4 36,8 32,18"/>
+      </g>
+      <use href="#glove" transform="translate(-34,36) scale(0.8,-0.8) rotate(-10)"/>
+      <use href="#glove" transform="translate(34,36) scale(-0.8,-0.8) rotate(-10)"/>
+      <circle r="24" fill="var(--cd4)"/>
+      <text y="5" text-anchor="middle" font-size="14" font-weight="700" fill="var(--navy)">CD4</text>
+    </g>
+    <!-- CD4 fighter, big (circle r=46), punching to the right -->
+    <g id="fighter">
+      <path d="M-2,40 C20,62 52,55 64,30" fill="none" stroke="var(--navy)" stroke-width="10" stroke-linecap="round"/>
+      <path d="M-18,30 C-14,46 4,52 12,40 C6,32 -6,28 -18,30 Z" fill="var(--navy)"/>
+      <line x1="30" y1="-40" x2="48" y2="-48" stroke="var(--navy)" stroke-width="8"/>
+      <use href="#glove" transform="translate(66,-54) rotate(80) scale(1.25)"/>
+      <use href="#glove" transform="translate(86,6) rotate(75) scale(1.45)"/>
+      <circle r="46" fill="var(--cd4)"/>
+      <text y="10" text-anchor="middle" font-size="29" font-weight="700" fill="var(--navy)">CD4</text>
+    </g>
+
+    <!-- red heart outline holding a capsule, ~210 wide, centred -->
+    <g id="heartpill">
+      <path d="M-63,45 C-95,15 -108,-20 -100,-45 C-90,-78 -40,-88 -5,-52 C30,-88 85,-82 100,-48 C112,-15 90,35 -15,80"
+            fill="none" stroke="var(--red)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M-30,72 L-15,80" stroke="var(--red)" stroke-width="10" stroke-linecap="round"/>
+      <use href="#cap" transform="translate(2,-6) rotate(-30) scale(1.0)"/>
+    </g>
+
+    <!-- "no pill" sign, r=75, centred -->
+    <g id="nopill">
+      <circle r="70" fill="#fff" stroke="var(--red)" stroke-width="10"/>
+      <use href="#cap" transform="rotate(-30) scale(0.78)"/>
+      <line x1="-50" y1="-36" x2="52" y2="38" stroke="var(--red)" stroke-width="9" stroke-linecap="round"/>
+    </g>
+
+    <!-- superhero "undetectable" figure; origin = head centre (head r=65) -->
+    <g id="hero">
+      <circle r="65" fill="var(--gray)"/>
+      <path d="M-34,20 A34,27 0 0 0 34,20 Z" fill="#fff"/>
+      <path d="M-249,-2 a26,26 0 0 1 52,0 L-197,82 C-150,62 -100,68 -64,84 L64,84 C100,68 150,62 197,82 L197,-2 a26,26 0 0 1 52,0 L249,112 a22,22 0 0 1 -22,22 L110,134 a16,16 0 0 0 -16,16 L86,420 L86,672 a36,36 0 0 1 -72,0 L14,424 L-14,424 L-14,672 a36,36 0 0 1 -72,0 L-86,420 L-94,150 a16,16 0 0 0 -16,-16 L-227,134 a22,22 0 0 1 -22,-22 Z" fill="var(--gray)"/>
+      <path d="M-44,119 L44,119 L88,164 L0,254 L-88,164 Z" fill="#fff" stroke="var(--blue)" stroke-width="3.5" stroke-linejoin="miter"/>
+      <path d="M-40,126 L40,126 L78,164 L0,243 L-78,164 Z" fill="#fff" stroke="var(--sky)" stroke-width="3"/>
+      <path d="M-35,138 h23 v40 a12,12 0 0 0 24,0 v-40 h23 v42 a35,35 0 0 1 -70,0 Z" fill="var(--navy)"/>
+    </g>
+
+    <!-- sick "detectable" figure; origin = head centre (head 52 x 68) -->
+    <clipPath id="sickclip">
+      <path d="M-92,405 L-92,170 C-92,120 -50,90 0,90 C50,90 94,120 94,170 L94,405 a12,12 0 0 1 -24,0 L70,205 L56,205 L56,655 a20,22 0 0 1 -40,0 L16,412 L-13,412 L-15,655 a20,22 0 0 1 -40,0 L-53,205 L-68,205 L-68,400 a12,12 0 0 1 -24,0 Z"/>
+    </clipPath>
+    <g id="sick">
+      <ellipse rx="52" ry="68" fill="var(--gray)"/>
+      <polyline points="-30,-18 -16,-11 -30,-4" fill="none" stroke="var(--navy)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="30,-18 16,-11 30,-4" fill="none" stroke="var(--navy)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M-6,7 Q0,1 6,7" fill="none" stroke="var(--navy)" stroke-width="2.5"/>
+      <path d="M-17,40 C-17,24 17,24 17,40 Z" fill="var(--navy)"/>
+      <g fill="none" stroke="var(--purple)" stroke-width="3">
+        <line x1="-30" y1="22" x2="-110" y2="-10"/><line x1="-28" y1="46" x2="-90" y2="100"/>
+        <path d="M-132,10 C-150,0 -160,22 -145,28 C-130,34 -158,48 -150,56 C-140,66 -160,74 -150,82 C-140,90 -124,82 -118,74"/>
+      </g>
+      <g fill="var(--purple)">
+        <circle cx="-95" cy="15" r="2.5"/><circle cx="-80" cy="22" r="2.5"/><circle cx="-62" cy="28" r="2.5"/>
+        <circle cx="-110" cy="35" r="2.5"/><circle cx="-92" cy="40" r="2.5"/><circle cx="-72" cy="45" r="2.5"/>
+        <circle cx="-100" cy="58" r="2.5"/><circle cx="-82" cy="64" r="2.5"/><circle cx="-115" cy="72" r="2.5"/>
+        <circle cx="-48" cy="34" r="2.5"/><circle cx="-60" cy="55" r="2.5"/>
+      </g>
+      <g clip-path="url(#sickclip)">
+        <rect x="-100" y="80" width="200" height="600" fill="var(--gray)"/>
+        <g fill="var(--purple)">
+          <circle cx="-92" cy="170" r="24"/><circle cx="68" cy="108" r="24"/><circle cx="-50" cy="322" r="24"/>
+          <circle cx="50" cy="397" r="24"/><circle cx="-53" cy="482" r="24"/><circle cx="16" cy="563" r="24"/>
+          <circle cx="94" cy="307" r="24"/>
+        </g>
+        <g fill="var(--red)">
+          <circle cx="-44" cy="130" r="11"/><circle cx="77" cy="186" r="11"/><circle cx="-90" cy="275" r="11"/>
+          <circle cx="17" cy="300" r="11"/><circle cx="42" cy="481" r="11"/>
+        </g>
+      </g>
+      <line x1="0" y1="90" x2="0" y2="175" stroke="#fff" stroke-width="5"/>
+      <path d="M-8,148 C-28,135 -48,185 -48,225 C-48,250 -25,258 -8,240 Z" fill="#fff"/>
+      <path d="M8,148 C28,135 48,185 48,225 C48,250 25,258 8,240 Z" fill="#fff"/>
+      <g fill="var(--purple)">
+        <circle cx="-30" cy="185" r="3"/><circle cx="-18" cy="200" r="3"/><circle cx="-35" cy="212" r="3"/>
+        <circle cx="-20" cy="228" r="3"/><circle cx="-35" cy="242" r="3"/>
+        <circle cx="30" cy="185" r="3"/><circle cx="18" cy="200" r="3"/><circle cx="35" cy="212" r="3"/>
+        <circle cx="20" cy="228" r="3"/><circle cx="35" cy="242" r="3"/>
+      </g>
+    </g>
+
+    <!-- double speech bubble, colour from currentColor; origin = left bubble centre -->
+    <g id="talk">
+      <g fill="#fff" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round">
+        <path d="M-14,20 L-10,36 L2,21"/>
+        <ellipse cx="0" cy="0" rx="34" ry="22"/>
+        <path d="M84,10 L92,28 L74,16"/>
+        <ellipse cx="63" cy="-18" rx="42" ry="30"/>
+      </g>
+      <polygon points="-11,19 -9,30 0,20" fill="#fff"/>
+      <text x="0" y="4" text-anchor="middle" font-size="16" font-weight="700" fill="var(--navy)" letter-spacing="-1">....</text>
+      <text x="63" y="-14" text-anchor="middle" font-size="16" font-weight="700" fill="var(--navy)" letter-spacing="-1">......</text>
+    </g>
+
+    <!-- "LOL!" bubble (blue), origin = centre -->
+    <g id="lol">
+      <path d="M-40,22 C-62,12 -58,-20 -30,-22 C-22,-44 10,-48 26,-34 C50,-40 64,-14 52,6 C46,20 34,26 22,26 L26,40 L10,28 C-4,32 -18,30 -26,26 L-36,40 Z"
+            fill="#fff" stroke="var(--blue)" stroke-width="3.5" stroke-linejoin="round"/>
+      <text x="4" y="10" text-anchor="middle" font-size="30" class="hand" fill="var(--blue)" transform="rotate(-10)">LOL!</text>
+    </g>
+
+    <!-- three friends standing (origin = middle head centre, head r=20) -->
+    <g id="friends">
+      <path d="M-98,48 a12,12 0 0 1 12,-12 L86,36 a12,12 0 0 1 12,12 L98,105 a7,7 0 0 1 -14,0 L84,60 L80,60 L80,195 a8,8 0 0 1 -16,0 L62,105 L60,105 L58,195 a8,8 0 0 1 -16,0 L40,62 L38,195 a8,8 0 0 1 -16,0 L20,105 L18,105 L16,195 a8,8 0 0 1 -16,0 L-2,62 L-4,195 a8,8 0 0 1 -16,0 L-22,105 L-24,105 L-26,195 a8,8 0 0 1 -16,0 L-44,62 L-46,195 a8,8 0 0 1 -16,0 L-64,105 L-66,105 L-68,195 a8,8 0 0 1 -16,0 L-86,60 L-88,60 L-84,105 a7,7 0 0 1 -14,0 Z" fill="var(--gray)"/>
+      <g fill="var(--gray)"><circle cx="-56" r="20"/><circle r="20"/><circle cx="56" r="20"/></g>
+      <g fill="#fff"><path d="M-68,2 h24 a12,9 0 0 1 -24,0Z"/><path d="M-12,2 h24 a12,9 0 0 1 -24,0Z"/><path d="M44,2 h24 a12,9 0 0 1 -24,0Z"/></g>
+    </g>
+
+    <!-- round-table group (origin = table centre) -->
+    <g id="group">
+      <g fill="var(--gray)">
+        <circle cx="-97" cy="-80" r="22"/><circle cx="0" cy="-92" r="22"/><circle cx="97" cy="-80" r="22"/>
+        <path d="M-145,-30 C-140,-58 -55,-58 -50,-30 Z"/><path d="M-48,-42 C-43,-70 43,-70 48,-42 Z"/><path d="M50,-30 C55,-58 140,-58 145,-30 Z"/>
+        <ellipse cx="0" cy="-10" rx="154" ry="45"/>
+      </g>
+      <ellipse cx="0" cy="-18" rx="150" ry="36" fill="#fff"/>
+      <g fill="var(--gray)" stroke="#fff" stroke-width="3">
+        <path d="M-154,-12 C-154,30 -100,55 0,55 C100,55 154,30 154,-12 L154,60 C154,90 80,110 0,110 C-80,110 -154,90 -154,60 Z"/>
+        <circle cx="-110" cy="-10" r="26"/><circle cx="0" cy="0" r="26"/><circle cx="110" cy="-10" r="26"/>
+        <path d="M-160,70 C-160,30 -60,30 -60,70 L-60,100 L-160,90 Z"/>
+        <path d="M-58,105 L-58,72 C-58,35 58,35 58,72 L58,105 Z"/>
+        <path d="M60,100 L60,70 C60,30 160,30 160,70 L160,90 Z"/>
+      </g>
+    </g>
+
+    <!-- exercise figure with dumbbells (origin = head centre, head r=25) -->
+    <g id="exercise">
+      <circle r="25" fill="var(--gray)"/>
+      <path d="M-96,10 a6,6 0 0 1 12,0 L-84,38 L84,38 L84,10 a6,6 0 0 1 12,0 L96,44 a6,6 0 0 1 -6,6 L37,50 L33,210 L33,265 a14,14 0 0 1 -28,0 L5,180 L-1,180 L-1,265 a14,14 0 0 1 -28,0 L-29,210 L-33,50 L-90,50 a6,6 0 0 1 -6,-6 Z" fill="var(--gray)"/>
+      <g fill="var(--green)">
+        <g transform="translate(-89,-12) rotate(-12)"><rect x="-36" y="-4" width="72" height="9" rx="2"/><rect x="-36" y="-22" width="15" height="44" rx="5"/><rect x="21" y="-22" width="15" height="44" rx="5"/></g>
+        <g transform="translate(89,-12) rotate(12)"><rect x="-36" y="-4" width="72" height="9" rx="2"/><rect x="-36" y="-22" width="15" height="44" rx="5"/><rect x="21" y="-22" width="15" height="44" rx="5"/></g>
+      </g>
+    </g>
+
+    <!-- person drinking medication (origin = head centre, head r=40) -->
+    <g id="drink">
+      <circle r="40" fill="var(--gray)"/>
+      <path d="M-63,152 L-63,77 L-125,58 C-140,52 -141,40 -134,30 L-108,-28 C-102,-40 -83,-35 -87,-22 L-104,24 L-30,42 C25,50 45,70 45,110 L45,152 Z" fill="var(--gray)"/>
+      <g transform="translate(-68,-54) rotate(32)">
+        <rect x="-36" y="-15" width="72" height="30" fill="#fff" stroke="var(--navy)" stroke-width="2.5"/>
+        <polygon points="-34,-13 -34,13 -6,13" fill="var(--sky)"/>
+        <line x1="-40" y1="-15" x2="44" y2="-15" stroke="var(--navy)" stroke-width="2.5"/>
+        <use href="#pill" transform="translate(10,1) rotate(25) scale(0.75)"/>
+      </g>
+    </g>
+
+    <!-- patient + doctor (origin = between heads; patient head at -90,48 r27) -->
+    <g id="doctor">
+      <circle cx="0" cy="0" r="28" fill="var(--gray)"/>
+      <path d="M-55,128 L-55,60 C-55,42 -45,34 -30,34 L-12,34 L0,46 L12,34 L30,34 C45,34 55,42 55,60 L55,128 Z" fill="var(--gray)"/>
+      <circle cx="-90" cy="48" r="28" fill="var(--gray)"/>
+      <path d="M-146,128 L-146,104 C-146,86 -130,78 -112,78 L-70,78 C-52,78 -38,90 -38,108 L-38,128 Z" fill="var(--gray)" stroke="#fff" stroke-width="5"/>
+      <g fill="none" stroke="#fff" stroke-width="3">
+        <path d="M-18,36 C-26,48 -26,58 -24,68"/><path d="M18,36 C26,48 30,54 26,68"/>
+        <circle cx="22" cy="74" r="10"/>
+      </g>
+      <circle cx="-24" cy="72" r="5" fill="#fff"/>
+      <path d="M-3,86 h8 v-8 h8 v8 h8 v8 h-8 v8 h-8 v-8 h-8 Z" fill="var(--cross)"/>
+    </g>
+
+    <!-- two seated people with table (origin = table centre top) -->
+    <g id="therapy">
+      <g id="sitter">
+        <circle cx="-98" cy="-66" r="15" fill="var(--gray)"/>
+        <path d="M-113,-42 a10,10 0 0 1 10,-10 L-93,-52 a10,10 0 0 1 10,10 L-83,20 L-62,20 a10,10 0 0 1 10,10 L-56,66 L-68,66 L-70,38 L-103,38 a10,10 0 0 1 -10,-10 Z" fill="var(--gray)"/>
+        <g stroke="var(--navy)" stroke-width="5" stroke-linecap="round" fill="none">
+          <line x1="-133" y1="-18" x2="-122" y2="36"/><line x1="-122" y1="36" x2="-80" y2="36"/>
+          <line x1="-101" y1="36" x2="-101" y2="66"/><line x1="-122" y1="66" x2="-80" y2="66"/>
+        </g>
+      </g>
+      <use href="#sitter" transform="scale(-1,1)"/>
+      <rect x="-38" y="-4" width="76" height="8" fill="var(--navy)"/>
+      <rect x="-38" y="-4" width="48" height="70" fill="var(--navy)"/>
+    </g>
+  </defs>
+  <g transform="scale(1.0825)">
+    <text class="title" x="92" y="186" font-size="112" textLength="1270" lengthAdjust="spacingAndGlyphs">Side effects and what to do</text>
+    <line x1="0" y1="238.5" x2="1651" y2="238.5" stroke="var(--sky)" stroke-width="10" stroke-linecap="round"/>
+    <text x="118" y="358" font-size="90" fill="var(--navy)">Mild</text>
+    <text x="104" y="1022" font-size="90" fill="var(--navy)">Severe</text>
+    <line x1="100" y1="905" x2="2195" y2="905" stroke="var(--sky)" stroke-width="10" stroke-linecap="round"/>
+    <path d="M99,724 L99,690 C99,645 135.16,621 180.36,621 L243.64,621 C288.84,621 325,645 325,690 L325,724 Z" fill="var(--gray)"/>
+    <circle cx="211" cy="546" r="63" fill="var(--gray)"/>
+    <g fill="none" stroke="var(--navy)" stroke-width="3.5">
+      <path d="M150,433 C160,418 290,420 292,448 C294,470 170,476 160,460"/>
+      <path d="M160,462 C150,452 175,445 215,445 C260,445 290,455 285,468 C278,482 170,486 165,474"/>
+      <path d="M165,500 C160,486 250,482 262,494"/>
+      <circle cx="186" cy="549" r="11"/><circle cx="236" cy="549" r="11"/>
+      <path d="M186,549 m-5,0 a5,5 0 1 1 5,5"/><path d="M236,549 m-5,0 a5,5 0 1 1 5,5"/>
+      <path d="M198,580 Q211,568 224,580" stroke-width="4"/>
+    </g>
+    <use href="#star" transform="translate(178,424) scale(2.3)" />
+    <use href="#star" transform="translate(285,478) rotate(10) scale(3.0)" />
+    <use href="#star" transform="translate(133,486) scale(1.5)" />
+    <text font-size="46" text-anchor="middle" fill="var(--navy)" ><tspan x="211" y="795">Dizziness</tspan></text>
+    <path d="M398,724 L398,690 C398,645 434.16,621 479.36,621 L542.64,621 C587.84,621 624,645 624,690 L624,724 Z" fill="var(--gray)"/>
+    <circle cx="510" cy="546" r="63" fill="var(--green)"/>
+    <g fill="none" stroke="var(--navy)" stroke-width="4" stroke-linecap="round">
+      <path d="M480,522 L497,530"/><path d="M540,522 L523,530"/>
+      <path d="M482,540 l8,-4 l8,4"/><path d="M522,540 l8,-4 l8,4"/>
+      <path d="M480,566 C495,555 525,555 540,566"/>
+    </g>
+    <path d="M512,724 L496,610 C494,600 500,590 508,590 L518,585 L522,582 L532,584 L538,584 L542,600 L548,622 L560,606 L566,612 L548,648 L568,724 Z"
+          fill="var(--gray)" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+    <g stroke="#fff" stroke-width="2.5"><line x1="512" y1="590" x2="516" y2="618"/><line x1="522" y1="586" x2="526" y2="616"/><line x1="532" y1="586" x2="536" y2="614"/></g>
+    <text font-size="46" text-anchor="middle" fill="var(--navy)" ><tspan x="510" y="790">Nausea</tspan></text>
+    <circle cx="735" cy="410" r="31" fill="var(--gray)"/>
+    <path d="M745,452 C780,440 830,450 855,478 C865,490 860,505 852,512 L822,550 C850,560 862,590 856,620 L840,680 L840,710 C840,728 815,728 813,710 L805,615 L782,592 L765,640 L768,710 C768,728 742,728 740,710 L738,630 C738,610 760,580 775,560 L738,555 C728,553 724,545 724,535 L724,478 C724,462 735,456 745,452 Z" fill="var(--gray)"/>
+    <path d="M760,505 L760,520 C760,528 770,530 800,532 L815,505 L828,488" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M828,488 L790,550 L800,558" fill="none" stroke="#fff" stroke-width="4"/>
+    <g fill="#fff" stroke="var(--dgray)" stroke-width="3">
+      <circle cx="790" cy="405" r="8"/><circle cx="812" cy="396" r="10"/><circle cx="849" cy="381" r="22"/>
+      <circle cx="943" cy="351" r="63"/>
+    </g>
+    <line x1="963" y1="300" x2="961" y2="355" stroke="var(--navy)" stroke-width="7" stroke-linecap="round"/>
+    <path d="M900,352 L958,352 L958,392 L930,392 C912,388 900,372 900,352 Z" fill="var(--navy)"/>
+    <line x1="896" y1="352" x2="958" y2="352" stroke="#fff" stroke-width="3"/>
+    <text font-size="46" text-anchor="middle" fill="var(--navy)" ><tspan x="846" y="790">Mild stomach</tspan><tspan x="846" y="838">pain</tspan></text>
+    <polygon points="972.0,571.0 1052.0,571.0 1052.0,535.0 1117.0,598.0 1052.0,661.0 1052.0,625.0 972.0,625.0" fill="var(--blue)"/>
+    <polygon points="1748.0,571.0 1828.0,571.0 1828.0,535.0 1893.0,598.0 1828.0,661.0 1828.0,625.0 1748.0,625.0" fill="var(--blue)"/>
+    <circle cx="1281" cy="311" r="20" fill="var(--gray)"/>
+    <path d="M1258,342 Q1281,333 1304,342 L1350,410 C1354,418 1346,424 1340,418 L1305,380 L1305,408 L1344,424 C1352,428 1352,443 1335,443 L1228,443 C1211,443 1211,428 1219,424 L1258,408 L1258,380 L1223,418 C1217,424 1209,418 1213,410 Z" fill="var(--gray)"/>
+    <use href="#drink" transform="translate(1297,533) scale(0.75)" />
+    <circle cx="1271" cy="702" r="29" fill="var(--gray)"/>
+    <path d="M1216,830 L1214,772 C1214,752 1225,742 1245,742 L1285,742 L1292,735 C1300,730 1306,735 1306,745 L1308,772 L1336,772 C1340,790 1322,805 1322,835 L1300,835 L1300,812 L1245,812 L1245,834 Z" fill="var(--gray)"/>
+    <path d="M1290,742 L1290,790 L1335,772" fill="none" stroke="#fff" stroke-width="4"/>
+    <circle cx="1347" cy="706" r="29" fill="#fff" stroke="var(--navy)" stroke-width="3.5"/>
+    <circle cx="1347" cy="706" r="22" fill="none" stroke="var(--navy)" stroke-width="2" stroke-dasharray="1.5 4.2"/>
+    <polyline points="1338,705 1346,713 1358,697" fill="none" stroke="var(--navy)" stroke-width="3"/>
+    <text font-size="46" text-anchor="start" fill="var(--navy)" ><tspan x="1418" y="390">Stay calm</tspan></text>
+    <text font-size="46" text-anchor="start" fill="var(--navy)" ><tspan x="1418" y="537">Continue</tspan><tspan x="1418" y="585">taking your</tspan><tspan x="1418" y="633">medication</tspan></text>
+    <text font-size="46" text-anchor="start" fill="var(--navy)" ><tspan x="1418" y="768">Wait a</tspan><tspan x="1418" y="816">few days</tspan></text>
+    <circle cx="2018" cy="374" r="34" fill="var(--gray)"/>
+    <path d="M1990,418 L2060,418 C2078,418 2090,430 2090,448 L2090,578 C2090,594 2066,594 2066,578 L2064,470 L2058,470 L2058,700 C2058,724 2026,724 2026,700 L2024,585 L2012,585 L2010,700 C2010,724 1978,724 1978,700 L1978,470 L1965,462 L1932,458 C1918,456 1912,440 1920,428 L1950,375 C1956,364 1972,368 1968,380 L1950,425 L1975,432 C1978,424 1983,418 1990,418 Z" fill="var(--gray)"/>
+    <line x1="1964" y1="355" x2="1978" y2="402" stroke="var(--navy)" stroke-width="9" stroke-linecap="round"/>
+    <path d="M2080,350 L2068,378 L2093,360" fill="#fff" stroke="var(--blue)" stroke-width="4" stroke-linejoin="round"/>
+    <ellipse cx="2103" cy="318" rx="62" ry="43" fill="#fff" stroke="var(--blue)" stroke-width="4"/>
+    <polygon points="2077,355 2071,373 2090,357" fill="#fff"/>
+    <path d="M2094,290 h18 v20 h20 v18 h-20 v20 h-18 v-20 h-20 v-18 h20 Z" fill="var(--cross)"/>
+    <text font-size="46" text-anchor="middle" fill="var(--navy)" ><tspan x="2030" y="790">Call your</tspan><tspan x="2030" y="838">doctor</tspan></text>
+    <path d="M99,1388 L99,1354 C99,1309 135.16,1285 180.36,1285 L243.64,1285 C288.84,1285 325,1309 325,1354 L325,1388 Z" fill="var(--red)"/>
+    <circle cx="211" cy="1208" r="63" fill="var(--red)"/>
+    <g fill="none" stroke="var(--navy)" stroke-width="7" stroke-linecap="round">
+      <path d="M190,1075 C178,1090 200,1105 186,1120 C178,1128 182,1135 185,1135"/>
+      <path d="M215,1072 C203,1090 225,1105 211,1120 C203,1130 206,1137 209,1138"/>
+      <path d="M240,1075 C228,1090 250,1105 236,1120 C228,1128 232,1135 235,1135"/>
+    </g>
+    <g stroke="var(--navy)" stroke-width="5" stroke-linecap="round" fill="none">
+      <path d="M181,1203 L196,1213"/><path d="M243,1203 L228,1213"/>
+      <path d="M195,1245 C205,1232 220,1232 228,1245"/>
+    </g>
+    <path d="M178,1158 q-6,12 0,14 q6,-2 0,-14z" fill="var(--blue)"/>
+    <g transform="translate(252,1218) rotate(-50)">
+      <rect x="-48" y="-7" width="96" height="14" rx="7" fill="#fff" stroke="var(--red)" stroke-width="3"/>
+      <line x1="-40" y1="0" x2="20" y2="0" stroke="var(--red)" stroke-width="4"/>
+    </g>
+    <text font-size="46" text-anchor="middle" fill="var(--navy)" ><tspan x="217" y="1474">Fever</tspan></text>
+    <path d="M401,1388 L401,1354 C401,1309 437.0,1285 482.0,1285 L545.0,1285 C590.0,1285 626,1309 626,1354 L626,1388 Z" fill="var(--gray)"/>
+    <circle cx="512" cy="1208" r="63" fill="var(--gray)"/>
+    <g fill="var(--red)">
+      <circle cx="504" cy="1161" r="6"/><circle cx="475" cy="1192" r="6"/><circle cx="526" cy="1183" r="6"/>
+      <circle cx="559" cy="1211" r="6"/><circle cx="471" cy="1237" r="6"/><circle cx="539" cy="1230" r="5"/>
+      <circle cx="445" cy="1308" r="6"/><circle cx="506" cy="1298" r="6"/><circle cx="558" cy="1311" r="6"/>
+      <circle cx="463" cy="1335" r="6"/><circle cx="520" cy="1330" r="6"/><circle cx="598" cy="1325" r="6"/>
+      <circle cx="425" cy="1366" r="6"/><circle cx="491" cy="1363" r="6"/><circle cx="556" cy="1362" r="6"/><circle cx="607" cy="1365" r="6"/>
+    </g>
+    <g stroke="var(--navy)" stroke-width="6" stroke-linecap="round" fill="none">
+      <path d="M487,1218 L500,1210"/><path d="M538,1218 L525,1210"/>
+      <path d="M494,1247 C505,1234 522,1234 532,1247"/>
+    </g>
+    <text font-size="46" text-anchor="middle" fill="var(--navy)" ><tspan x="518" y="1453">Rash/</tspan><tspan x="518" y="1501">Allergy</tspan></text>
+    <g fill="var(--navy)">
+      <path d="M770,1078 L784,1072 L808,1124 L815,1118 L830,1190 L800,1130 L792,1136 Z"/>
+      <path d="M858,1090 L872,1092 L862,1150 L872,1150 L852,1215 L856,1160 L845,1160 Z"/>
+      <path d="M930,1128 L942,1138 L905,1182 L915,1185 L860,1225 L890,1178 L882,1174 Z"/>
+    </g>
+    <circle cx="715" cy="1288" r="30" fill="var(--gray)"/>
+    <path d="M705,1268 q-4,9 0,10 q4,-1 0,-10z M720,1270 q-4,9 0,10 q4,-1 0,-10z" fill="var(--blue)"/>
+    <path d="M735,1300 a10,10 0 0 0 -10,-8" fill="none" stroke="#fff" stroke-width="3"/>
+    <path d="M760,1330 C740,1300 750,1220 800,1200 C840,1185 885,1200 905,1235 L925,1262 L1010,1272 C1035,1275 1035,1300 1010,1300 L950,1300 L1005,1312 C1025,1316 1020,1340 1000,1338 L895,1330 L860,1312 L850,1335 L770,1335 Z" fill="var(--gray)"/>
+    <path d="M800,1235 L860,1272 L842,1300 L815,1302" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+    <text font-size="46" text-anchor="middle" fill="var(--navy)" ><tspan x="860" y="1424">Strong</tspan><tspan x="860" y="1472">stomach</tspan><tspan x="860" y="1520">pain</tspan></text>
+    <line x1="1102" y1="1132" x2="1106" y2="1268" stroke="var(--navy)" stroke-width="12" stroke-linecap="round"/>
+    <path d="M1118,1265 L1262,1262 L1262,1272 C1260,1298 1222,1308 1190,1320 L1190,1352 L1120,1352 Z" fill="var(--navy)"/>
+    <line x1="1118" y1="1272" x2="1262" y2="1270" stroke="#fff" stroke-width="3"/>
+    <circle cx="1338" cy="1113" r="30" fill="var(--gray)"/>
+    <path d="M1330,1098 q-4,9 0,10 q4,-1 0,-10z M1347,1104 q-4,9 0,10 q4,-1 0,-10z" fill="var(--blue)"/>
+    <path d="M1330,1135 a9,9 0 0 1 14,0" fill="none" stroke="var(--navy)" stroke-width="3"/>
+    <path d="M1180,1250 C1175,1190 1200,1135 1255,1112 C1280,1102 1305,1112 1300,1140 L1258,1182 C1250,1190 1248,1200 1270,1200 C1300,1200 1330,1220 1330,1245 L1302,1338 C1298,1352 1272,1352 1276,1334 L1295,1262 L1200,1268 C1190,1268 1182,1262 1180,1250 Z" fill="var(--gray)"/>
+    <path d="M1272,1150 C1240,1160 1220,1180 1222,1205 L1248,1196" fill="none" stroke="#fff" stroke-width="4"/>
+    <text font-size="46" text-anchor="middle" fill="var(--navy)" ><tspan x="1228" y="1424">Diarrhea</tspan><tspan x="1228" y="1472">that doesn’t</tspan><tspan x="1228" y="1520">stop</tspan></text>
+    <polygon points="1408.0,1207.0 1488.0,1207.0 1488.0,1171.0 1553.0,1234.0 1488.0,1297.0 1488.0,1261.0 1408.0,1261.0" fill="var(--blue)"/>
+    <circle cx="1733" cy="1188" r="22" fill="var(--gray)"/>
+    <path d="M1700,1215 L1745,1215 C1752,1215 1756,1220 1760,1226 L1770,1250 L1795,1252 C1806,1254 1806,1270 1795,1270 L1760,1272 L1748,1258 L1735,1285 L1760,1375 C1764,1392 1742,1396 1738,1382 L1708,1310 L1690,1345 L1610,1348 C1594,1348 1594,1328 1610,1328 L1665,1326 L1680,1255 L1665,1262 L1640,1285 C1630,1296 1615,1284 1626,1272 L1660,1236 C1672,1222 1685,1215 1700,1215 Z" fill="var(--gray)"/>
+    <polygon points="1768.0,1315.0 1806.0,1315.0 1806.0,1297.0 1840.0,1328.0 1806.0,1359.0 1806.0,1341.0 1768.0,1341.0" fill="var(--blue)"/>
+    <rect x="1869" y="1009" width="252" height="378" fill="#AAAAAA"/>
+    <rect x="1971" y="1053" width="44" height="132" fill="var(--cross)"/>
+    <rect x="1927" y="1097" width="132" height="44" fill="var(--cross)"/>
+    <g fill="#fff"><rect x="1905" y="1232" width="24" height="24"/><rect x="1957" y="1232" width="24" height="24"/>
+      <rect x="2009" y="1232" width="24" height="24"/><rect x="2059" y="1232" width="24" height="24"/>
+      <rect x="1962" y="1303" width="62" height="84"/></g>
+    <text font-size="46" text-anchor="middle" fill="var(--navy)" ><tspan x="1850" y="1468">Go see your doctor</tspan></text>
+    <text class="code" x="2208" y="1534">3E</text>
+  </g>
+</svg>
+</div>
+</body>
+</html>

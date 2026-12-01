@@ -85,6 +85,40 @@ node scripts/make_review_doc.js --prompts data/prompts/dev_set.jsonl --out resul
 example `--models qwen3.5-9b,gemma4-e4b`), `--title` and `--note` set the cover. The options are
 listed at the top of the script. `results/review/` is gitignored.
 
+## Fine-tuning, Phase 1: prompt set and rewards
+
+Training data comes from the 16 clinician-approved pages in `data/infographics_html/`, described
+in `seeds.jsonl` (12 train, 4 held out for validation). The PrEP worksheet is the test set.
+
+```bash
+# shared symbol library from the gold pages: symbols.{svg,css,json} (rerun if the pages change)
+python scripts/build_symbol_library.py
+# SFT warm-up: data/training/sft_{train,val}.jsonl, seed prompts paired with their gold pages
+python scripts/make_sft_set.py
+# GRPO prompts: each seed plus variants (configs/seed_prompt_space.yaml) -> data/prompts/seed_{train,val}.jsonl
+python scripts/make_seed_prompt_set.py --seed 0
+# test set from the fact bank (data/facts/prep_worksheet.yaml, gitignored); locks worksheet_test.sha256
+python scripts/make_prompt_set.py --per-blueprint 5 --seed 0
+# the test set must not repeat training titles or most of a prompt's labels
+python scripts/check_overlap.py
+# score the gold pages with the reward (they should score near the top)
+python scripts/calibrate_reward.py --out results/calibration/gold.jsonl
+```
+
+- Gold pages are normalized to the output contract before use (no web fonts, Arial, 1080 px wide,
+  no page code: `promptgen/seeds.py`). Their shared `<defs>` block is the symbol library
+  (`harness/symbols.py`): SFT answers leave it out and place symbols by id (`<use href="#hero">`),
+  the fine-tuning system prompt (`configs/system_prompt_ft.md`) lists them, and the reward injects
+  the definitions before rendering. `configs/system_prompt.md` stays unchanged for setups 1-5.
+- Blueprints in the fact bank start `approved: false`; the script refuses them until they are
+  reviewed (`--allow-draft` builds an unlocked set for pipeline tests only).
+- `src/infographics/rewards/`: render gate, rule checklist (`checklist.py`, reads only text a reader
+  can see, via `page_text.py`) and VLM ranking within each GRPO group (`visual_judge.py`).
+  `reward.py` combines them and exposes a TRL reward function. Weights and thresholds:
+  `configs/rewards/default.yaml`. The training judge is `configs/judges/qwen3_vl_8b.yaml`
+  (pin its checkpoint first); evaluation uses a frontier judge instead.
+- Prompts in the test split load only with `load_prompts(path, allow_test=True)`.
+
 ## Known issues
 
 - `colormath` 3.0.0 calls `numpy.asscalar`, which numpy 2 removed, so `delta_e_cie2000` raises

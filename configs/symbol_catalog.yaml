@@ -1,0 +1,35 @@
+# What each shared symbol shows, for the fine-tuning system prompt (configs/system_prompt_ft.md).
+# Sizes and origins come from the drawings (scripts/build_symbol_library.py measures them into
+# data/infographics_html/symbols.json); the descriptions come from the comments in the gold pages'
+# <defs> block, and from the drawings where there was no comment.
+#
+# Units are those of the gold pages' 2488 x 1738 canvas. `internal: true` symbols are parts of
+# other symbols and are not listed in the prompt.
+
+symbols:
+  bottle:    "medicine bottle with a heart label"
+  pill:      "small two-tone capsule"
+  cap:       "large flat capsule, horizontal"
+  star:      "yellow star (e.g. around a dizzy head)"
+  heart:     "red heart"
+  glove:     {description: "boxing glove", internal: true}
+  virus:     "virus body; colour from the CSS color property"
+  hiv:       "purple virus labelled HIV"
+  hivgray:   "faded grey virus labelled HIV (suppressed HIV)"
+  flu:       "teal virus labelled FLU"
+  cd4up:     "yellow CD4 cell with boxing gloves up (strong immune system)"
+  cd4down:   "yellow CD4 cell with boxing gloves down (weak immune system)"
+  fighter:   "large CD4 cell punching to the right"
+  heartpill: "red heart outline holding a capsule"
+  nopill:    "red 'no' sign over a capsule (not taking medication)"
+  hero:      "superhero figure with a U on the chest: undetectable viral load"
+  sickclip:  {description: "clip path for the sick figure", internal: true}
+  sick:      "sick person: detectable viral load"
+  talk:      "double speech bubble; colour from the CSS color property"
+  lol:       "blue 'LOL!' speech bubble (friends laughing)"
+  friends:   "three friends standing together"
+  group:     "group of people around a round table"
+  exercise:  "person lifting dumbbells"
+  drink:     "person taking a pill with a drink"
+  doctor:    "patient talking with a doctor"
+  therapy:   "two seated people talking across a table (therapy)"

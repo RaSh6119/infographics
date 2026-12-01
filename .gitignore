@@ -89,3 +89,11 @@ data/prompts/clinic_set.jsonl
 docs/findings/*clinic*
 results/*clinic*
 results/review/
+
+# Fine-tuning fact bank and the worksheet test set: built from the clinic worksheet, which isn't
+# ours to publish. The test set's hash file (data/prompts/worksheet_test.sha256) stays tracked.
+data/facts/*
+!data/facts/.gitkeep
+data/prompts/rl_*.jsonl
+data/prompts/worksheet_*.jsonl
+data/prompts/draft_*
