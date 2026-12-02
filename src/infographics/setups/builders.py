@@ -206,12 +206,35 @@ def rag_elements_postprocess(prompt: Prompt, html: str) -> tuple[str, dict[str, 
     return result.html, log, result.failures
 
 
+@lru_cache(maxsize=1)
+def _ft_system_prompt() -> str:
+    from infographics.promptgen.sft import ft_system_prompt
+
+    return ft_system_prompt()
+
+
+def finetuned(prompt: Prompt) -> list[Message]:
+    """Setup 6: the fine-tuning system prompt (with the symbol catalog), for the base model's
+    baseline and every fine-tuned model alike."""
+    return [
+        {"role": "system", "content": _ft_system_prompt()},
+        {"role": "user", "content": prompt.prompt},
+    ]
+
+
+def finetuned_postprocess(prompt: Prompt, html: str) -> tuple[str, dict[str, Any], list[Failure]]:
+    from infographics.harness.symbols import inject_library
+
+    return inject_library(html), {}, []
+
+
 SETUPS: dict[str, Builder] = {
     "s1_zero_shot": zero_shot,
     "s2_few_shot": few_shot,
     "s2b_few_shot_prevention": few_shot_b,
     "s3_rag_icons": rag_icons,
     "s3b_rag_elements": rag_elements,
+    "s6_finetuned": finetuned,
 }
 
 # Steps applied to the extracted HTML before rendering, for setups that need one.
@@ -219,4 +242,5 @@ Postprocessor = Callable[[Prompt, str], tuple[str, dict[str, Any], list[Failure]
 POSTPROCESSORS: dict[str, Postprocessor] = {
     "s3_rag_icons": rag_icons_postprocess,
     "s3b_rag_elements": rag_elements_postprocess,
+    "s6_finetuned": finetuned_postprocess,
 }

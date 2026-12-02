@@ -1,0 +1,49 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from infographics.harness.prompts import load_prompts
+from infographics.setups.builders import POSTPROCESSORS, SETUPS
+from infographics.training.data import grpo_rows, sft_rows
+
+ROOT = Path(__file__).parent.parent
+SEED_TRAIN = ROOT / "data" / "prompts" / "seed_train.jsonl"
+SFT_TRAIN = ROOT / "data" / "training" / "sft_train.jsonl"
+
+
+def test_grpo_rows_carry_the_ft_system_prompt_and_unique_prompt_ids():
+    rows, prompts = grpo_rows(SEED_TRAIN)
+    assert len(rows) == len(prompts) == 300
+    assert len({r["prompt_id"] for r in rows}) == len(rows)
+    system, user = rows[0]["prompt"]
+    assert "{symbol_catalog}" not in system["content"] and "- hero:" in system["content"]
+    assert user["content"] == prompts[0].prompt
+
+
+def test_test_records_are_refused(tmp_path):
+    record = json.loads(SEED_TRAIN.read_text(encoding="utf-8").splitlines()[0])
+    path = tmp_path / "mixed.jsonl"
+    path.write_text(json.dumps({**record, "split": "test"}) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        grpo_rows(path)
+    sft = tmp_path / "sft.jsonl"
+    sft.write_text(json.dumps({"id": "x", "split": "test", "messages": []}) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="test record"):
+        sft_rows(sft)
+
+
+@pytest.mark.skipif(not SFT_TRAIN.exists(), reason="built by scripts/make_sft_set.py (gitignored)")
+def test_sft_rows_are_system_user_assistant():
+    rows = sft_rows(SFT_TRAIN)
+    assert len(rows) == 12
+    assert [m["role"] for m in rows[0]["messages"]] == ["system", "user", "assistant"]
+
+
+def test_finetuned_setup_uses_ft_prompt_and_injects_the_library():
+    prompt = load_prompts(SEED_TRAIN)[0]
+    system, user = SETUPS["s6_finetuned"](prompt)
+    assert "- hero:" in system["content"] and user["content"] == prompt.prompt
+    html = '<!doctype html><html><head></head><body><svg><use href="#hero"/></svg></body></html>'
+    injected, extra, failures = POSTPROCESSORS["s6_finetuned"](prompt, html)
+    assert 'id="hero"' in injected and not failures

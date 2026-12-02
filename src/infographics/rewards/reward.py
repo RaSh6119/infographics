@@ -37,7 +37,7 @@ from infographics.harness.symbols import inject_library
 
 from .checklist import score_checklist
 from .page_text import analyze_page
-from .visual_judge import VisualJudge, judge_from_config
+from .visual_judge import LONE_PAGE_SCORE, VisualJudge, judge_from_config
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CONFIG = ROOT / "configs" / "rewards" / "default.yaml"
@@ -72,22 +72,12 @@ class PageScore:
 # ---------- worker side: one browser per process ----------
 
 _renderer: Renderer | None = None
-_icons: dict | None = None
 
 
 def _start_worker(timeout_s: float) -> None:
     global _renderer
     _renderer = Renderer(timeout_s=timeout_s).__enter__()
     atexit.register(_renderer.__exit__, None, None, None)
-
-
-def _icon_lookup() -> dict:
-    global _icons
-    if _icons is None:
-        from infographics.rag.icons import load_icons
-
-        _icons = load_icons()
-    return _icons
 
 
 def score_one(prompt: Prompt, reply: str, png: str, checklist_config: dict) -> PageScore:
@@ -97,24 +87,14 @@ def score_one(prompt: Prompt, reply: str, png: str, checklist_config: dict) -> P
     if html is None:
         return PageScore(prompt.id, gate=0, failures=["no_html"])
 
-    failures = []
-    if prompt.allowed_icons:  # setup 3 style prompts place icons by id; swap in the real SVGs
-        from infographics.rag.inline import inline_icons
-
-        inlined = inline_icons(html, _icon_lookup())
-        html = inlined.html
-        failures += [f.kind for f in inlined.failures]
     # Fine-tuned pages place the gold pages' shared symbols by id (<use href="#hero">); add their
     # definitions. Pages that use none are unchanged.
-    html = inject_library(html)
+    render = renderer.render(inject_library(html), png, inspect=True)
+    if render.failures:
+        return PageScore(prompt.id, gate=0, failures=[f.kind for f in render.failures], png=render.png_path)
 
-    render = renderer.render(html, png, inspect=True)
-    failures += [f.kind for f in render.failures]
-    if failures:
-        return PageScore(prompt.id, gate=0, failures=failures, png=render.png_path)
-
-    page = analyze_page(render.inspection, render.png_path, checklist_config["overlap_threshold"])
-    result = score_checklist(prompt, html, page, render.png_path, checklist_config)
+    page = analyze_page(render.inspection, render.png_path)
+    result = score_checklist(prompt, page, render.png_path, checklist_config)
     for extra in (render.inspection["notext_png"], render.inspection["textonly_png"]):
         Path(extra).unlink(missing_ok=True)
     return PageScore(
@@ -216,9 +196,7 @@ class RewardScorer:
             if not result.gate:
                 result.reward = 0.0
                 continue
-            visual = result.visual if result.visual is not None else self.config.get("judge", {}).get(
-                "lone_page_score", 0.5
-            )
+            visual = result.visual if result.visual is not None else LONE_PAGE_SCORE
             visual_part = w_v * visual if self.judge is not None else 0.0
             weight = w_c + (w_v if self.judge is not None else 0.0)
             result.reward = round(result.gate * (w_c * result.checklist + visual_part) / weight, 6)

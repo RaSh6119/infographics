@@ -46,6 +46,9 @@ Reply with JSON only: {"reason": "<one sentence>", "better": "A" | "B" | "tie"}"
 ABSOLUTE_INSTRUCTIONS = """Rate this infographic for the request above, from 1 (unusable) to 10
 (ready to hand to patients). Reply with JSON only: {"reason": "<one sentence>", "score": <1-10>}"""
 
+MAX_WORKERS = 32       # concurrent requests to the judge server
+LONE_PAGE_SCORE = 0.5  # visual score when only one page in a group rendered
+
 _BETTER = re.compile(r'"better"\s*:\s*"(A|B|tie)"', re.IGNORECASE)
 _SCORE = re.compile(r'"score"\s*:\s*"?(\d+(?:\.\d+)?)')
 
@@ -122,10 +125,7 @@ class JudgeStats:
 class VisualJudge:
     backend: Backend
     mode: str = "pairwise"
-    both_orders: bool = True
     temperature: float | None = 0.0
-    max_workers: int = 32
-    lone_page_score: float = 0.5
     stats: JudgeStats = field(default_factory=JudgeStats)
 
     def __post_init__(self) -> None:
@@ -152,7 +152,7 @@ class VisualJudge:
 
     def _absolute(self, prompt: Prompt, pngs: Sequence[str | None]) -> list[float | None]:
         rendered = [i for i, png in enumerate(pngs) if png]
-        with ThreadPoolExecutor(self.max_workers) as pool:
+        with ThreadPoolExecutor(MAX_WORKERS) as pool:
             replies = list(pool.map(lambda i: self._ask(absolute_messages(prompt, pngs[i])), rendered))
         scores: list[float | None] = [None] * len(pngs)
         for i, reply in zip(rendered, replies):
@@ -166,14 +166,14 @@ class VisualJudge:
         rendered = [i for i, png in enumerate(pngs) if png]
         scores: list[float | None] = [None] * len(pngs)
         if len(rendered) == 1:
-            scores[rendered[0]] = self.lone_page_score
+            scores[rendered[0]] = LONE_PAGE_SCORE
             return scores
         if not rendered:
             return scores
 
         pairs = list(itertools.combinations(rendered, 2))
-        orders = [(i, j) for i, j in pairs] + ([(j, i) for i, j in pairs] if self.both_orders else [])
-        with ThreadPoolExecutor(self.max_workers) as pool:
+        orders = pairs + [(j, i) for i, j in pairs]  # both orders, to cancel position bias
+        with ThreadPoolExecutor(MAX_WORKERS) as pool:
             replies = list(
                 pool.map(lambda o: self._ask(pairwise_messages(prompt, pngs[o[0]], pngs[o[1]])), orders)
             )
@@ -191,10 +191,9 @@ class VisualJudge:
                 games[page] += 1
                 points[page] += 0.5 if winner is None else float(winner == page)
 
-        if self.both_orders:
-            for i, j in pairs:
-                self.stats.pairs += 1
-                self.stats.consistent_pairs += verdicts[(i, j)] == verdicts[(j, i)]
+        for i, j in pairs:
+            self.stats.pairs += 1
+            self.stats.consistent_pairs += verdicts[(i, j)] == verdicts[(j, i)]
         for i in rendered:
             scores[i] = points[i] / games[i]
         return scores
@@ -204,14 +203,8 @@ def judge_from_config(judge_config: dict) -> VisualJudge:
     from infographics.backends.factory import load_model_config, make_backend
 
     backend = make_backend(load_model_config(judge_config["model"]))
-    return VisualJudge(
-        backend=backend,
-        mode=judge_config.get("mode", "pairwise"),
-        both_orders=judge_config.get("both_orders", True),
-        temperature=judge_config.get("temperature", 0.0),
-        max_workers=judge_config.get("max_workers", 32),
-        lone_page_score=judge_config.get("lone_page_score", 0.5),
-    )
+    return VisualJudge(backend, mode=judge_config.get("mode", "pairwise"),
+                       temperature=judge_config.get("temperature", 0.0))
 
 
 __all__ = ["VisualJudge", "JudgeStats", "judge_from_config", "parse_better", "parse_score"]

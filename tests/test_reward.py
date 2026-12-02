@@ -49,7 +49,7 @@ def test_gate_zeroes_pages_that_fail_to_render_and_checklist_scores_the_rest(tmp
 
 
 def test_visual_rank_is_mixed_in_within_each_group(tmp_path):
-    judge = VisualJudge(FakeJudge(), max_workers=2)
+    judge = VisualJudge(FakeJudge())
     with RewardScorer(config(w_visual=0.5), tmp_path, judge=judge, workers=0) as scorer:
         results = scorer.score([PROMPT] * 3, [GOOD, GOOD, EXTERNAL_FONT], tmp_path / "b")
     # Page 1's path sorts after page 0's, so the fake judge prefers it in both orders.
@@ -60,25 +60,25 @@ def test_visual_rank_is_mixed_in_within_each_group(tmp_path):
 
 
 def test_position_bias_cancels_out_to_ties():
-    judge = VisualJudge(FakeJudge(position_bias=True), max_workers=2)
+    judge = VisualJudge(FakeJudge(position_bias=True))
     assert judge.score_group(PROMPT, ["a.png", "b.png", "c.png"]) == [0.5, 0.5, 0.5]
     assert judge.stats.consistent_pairs == 0 and judge.stats.pairs == 3
 
 
 def test_unparseable_replies_are_ties_and_counted():
-    judge = VisualJudge(FakeJudge(reply="I like both"), max_workers=2)
+    judge = VisualJudge(FakeJudge(reply="I like both"))
     assert judge.score_group(PROMPT, ["a.png", None, "b.png"]) == [0.5, None, 0.5]
     assert judge.stats.unparsed == 2
 
 
 def test_a_lone_rendered_page_gets_the_neutral_score():
-    judge = VisualJudge(FakeJudge(), max_workers=2)
+    judge = VisualJudge(FakeJudge())
     assert judge.score_group(PROMPT, [None, "a.png"]) == [None, 0.5]
     assert judge.stats.calls == 0
 
 
 def test_absolute_mode_maps_1_to_10_onto_0_to_1():
-    judge = VisualJudge(FakeJudge(reply='{"reason": "ok", "score": 10}'), mode="absolute", max_workers=2)
+    judge = VisualJudge(FakeJudge(reply='{"reason": "ok", "score": 10}'), mode="absolute")
     assert judge.score_group(PROMPT, ["a.png", None]) == [1.0, None]
     assert parse_score('{"score": 1}') == 0.0 and parse_score('{"score": 11}') is None
 

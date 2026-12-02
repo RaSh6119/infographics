@@ -82,41 +82,32 @@ def _check_label(text: Any, where: str) -> str:
 
 def _parse_blueprint(raw: dict, groups: dict[str, str]) -> Blueprint:
     where = f"blueprint {raw.get('id')!r}"
-    if not isinstance(raw.get("id"), str) or not SAFE_ID.fullmatch(raw["id"]):
-        raise ValueError(f"{where}: id must use only letters, digits, _ and -")
-    if raw.get("type") not in INFOGRAPHIC_TYPES:
-        raise ValueError(f"{where}: unknown type {raw.get('type')!r}")
-    if raw.get("group") not in groups:
-        raise ValueError(f"{where}: group {raw.get('group')!r} is not listed under groups")
-    if not raw.get("source"):
-        raise ValueError(f"{where}: every blueprint must quote its worksheet source")
-    kind = raw["type"]
-
-    titles = tuple(_check_label(t, where) for t in raw.get("titles") or [])
-    if not titles:
-        raise ValueError(f"{where}: needs at least one title")
+    kind = raw.get("type")
+    for ok, problem in [
+        (isinstance(raw.get("id"), str) and SAFE_ID.fullmatch(raw["id"]), "id must use only letters, digits, _ and -"),
+        (kind in INFOGRAPHIC_TYPES, f"unknown type {kind!r}"),
+        (raw.get("group") in groups, f"group {raw.get('group')!r} is not listed under groups"),
+        (raw.get("source"), "every blueprint must quote its worksheet source"),
+        (raw.get("titles"), "needs at least one title"),
+        (raw.get("sides" if kind == "comparison" else "items"), "needs items"),
+    ]:
+        if not ok:
+            raise ValueError(f"{where}: {problem}")
+    titles = tuple(_check_label(t, where) for t in raw["titles"])
 
     items: tuple[Any, ...] = ()
     sides: tuple[tuple[str, tuple[str, ...]], ...] = ()
     if kind == "comparison":
-        raw_sides = raw.get("sides") or []
-        if len(raw_sides) != 2:
-            raise ValueError(f"{where}: a comparison needs exactly two sides")
-        sides = tuple(
-            (_check_label(s.get("name"), where), tuple(_check_label(i, where) for i in s.get("items") or []))
-            for s in raw_sides
-        )
-        if any(not side_items for _, side_items in sides):
-            raise ValueError(f"{where}: each side needs items")
+        sides = tuple((_check_label(s.get("name"), where), tuple(_check_label(i, where) for i in s.get("items") or []))
+                      for s in raw["sides"])
+        if len(sides) != 2 or not all(side_items for _, side_items in sides):
+            raise ValueError(f"{where}: a comparison needs exactly two sides, each with items")
     elif kind in ("statistical", "timeline"):
-        for pair in raw.get("items") or []:
-            if not isinstance(pair, list) or len(pair) != 2:
-                raise ValueError(f"{where}: {kind} items are [label, value] pairs")
+        if not all(isinstance(pair, list) and len(pair) == 2 for pair in raw["items"]):
+            raise ValueError(f"{where}: {kind} items are [label, value] pairs")
         items = tuple((_check_label(a, where), _check_label(b, where)) for a, b in raw["items"])
     else:
-        items = tuple(_check_label(i, where) for i in raw.get("items") or [])
-    if kind != "comparison" and not items:
-        raise ValueError(f"{where}: needs items")
+        items = tuple(_check_label(i, where) for i in raw["items"])
 
     pick = raw.get("pick")
     if pick is not None:
@@ -152,13 +143,10 @@ def load_fact_bank(path: str | Path) -> FactBank:
     if bad:
         raise ValueError(f"{path}: unknown splits {bad}")
     blueprints = tuple(_parse_blueprint(raw, groups) for raw in data.get("blueprints") or [])
-    ids = [b.id for b in blueprints]
-    duplicates = sorted({i for i in ids if ids.count(i) > 1})
-    if duplicates:
-        raise ValueError(f"{path}: duplicate blueprint ids {duplicates}")
-    unused = set(groups) - {b.group for b in blueprints}
-    if unused:
-        raise ValueError(f"{path}: groups with no blueprint: {sorted(unused)}")
+    if len({b.id for b in blueprints}) != len(blueprints):
+        raise ValueError(f"{path}: duplicate blueprint ids")
+    if set(groups) - {b.group for b in blueprints}:
+        raise ValueError(f"{path}: some groups have no blueprint")
     return FactBank(version=int(data.get("version", 0)), groups=dict(groups), blueprints=blueprints)
 
 

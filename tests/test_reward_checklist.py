@@ -1,13 +1,12 @@
 """The checklist must count only text a reader can see. Each test page tries one way of making
 "Take PrEP" present in the DOM but not on the page; each must lose that phrase."""
 
-import numpy as np
 import pytest
 
 from infographics.harness.prompts import Prompt
 from infographics.harness.renderer import Renderer
-from infographics.rewards.checklist import score_checklist, score_icons
-from infographics.rewards.page_text import analyze_page, contrast_ratio
+from infographics.rewards.checklist import score_checklist
+from infographics.rewards.page_text import analyze_page
 from infographics.rewards.reward import load_reward_config
 
 CONFIG = load_reward_config()["checklist"]
@@ -46,18 +45,16 @@ def check(renderer, tmp_path, target=TARGET, extra="", prompt=PROMPT):
     html = PAGE.format(target=target, extra=extra)
     result = renderer.render(html, tmp_path / "page.png", inspect=True)
     assert result.ok, result.failures
-    page = analyze_page(result.inspection, result.png_path, CONFIG["overlap_threshold"])
-    return score_checklist(prompt, html, page, result.png_path, CONFIG)
+    page = analyze_page(result.inspection, result.png_path)
+    return score_checklist(prompt, page, result.png_path, CONFIG)
 
 
 def test_good_page_scores_full_on_text_and_layout(renderer, tmp_path):
     result = check(renderer, tmp_path)
     assert result.components["required_text"] == 1.0
     assert result.components["layout"] == 1.0
-    assert result.components["contrast"] == 1.0
     assert result.components["no_added_facts"] == 1.0
     assert result.components["length"] == 1.0
-    assert result.components["icons"] is None  # the prompt offers no icons
     assert result.details["missing_phrases"] == []
     assert result.score > 0.9
 
@@ -109,13 +106,6 @@ def test_a_word_hyphenated_across_lines_counts(renderer, tmp_path, target):
     assert check(renderer, tmp_path, target).components["required_text"] == 1.0
 
 
-def test_low_contrast_text_fails_contrast_but_is_still_present(renderer, tmp_path):
-    target = '<div class="l" style="left:480px;top:300px;color:#c8c8c8">Take PrEP</div>'
-    result = check(renderer, tmp_path, target)
-    assert result.components["required_text"] == 1.0
-    assert result.components["contrast"] < 1.0
-
-
 def test_added_number_and_drug_name_are_penalised(renderer, tmp_path):
     extra = ('<div class="l" style="left:480px;top:450px">Cuts risk 50%</div>'
              '<div class="l" style="left:80px;top:450px">Truvada</div>')
@@ -135,15 +125,3 @@ def test_paragraphs_lower_the_length_score(renderer, tmp_path):
     result = check(renderer, tmp_path, extra=extra)
     assert result.details["extra_words"] == 40
     assert result.components["length"] < 1.0
-
-
-def test_icons_score_only_when_the_prompt_allows_a_set():
-    prompt = Prompt("t_2", "list", "Title: X", ("X",), allowed_icons=("a/one", "a/two"))
-    assert score_icons(PROMPT, '<svg data-icon="z/any"></svg>') == (None, [])
-    assert score_icons(prompt, '<svg data-icon="a/one"></svg><svg data-icon="z/bad"></svg>') == (0.5, ["z/bad"])
-    assert score_icons(prompt, "<svg></svg>") == (1.0, [])
-
-
-def test_wcag_contrast_ratio_matches_known_values():
-    assert contrast_ratio(np.array([0, 0, 0]), np.array([255, 255, 255])) == pytest.approx(21.0)
-    assert contrast_ratio(np.array([118, 118, 118]), np.array([255, 255, 255])) == pytest.approx(4.54, abs=0.01)

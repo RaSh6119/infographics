@@ -114,7 +114,7 @@ def test_few_shot_explains_missing_images(monkeypatch, tmp_path):
 
 def test_setups_registered():
     assert set(SETUPS) == {"s1_zero_shot", "s2_few_shot", "s2b_few_shot_prevention", "s3_rag_icons",
-                           "s3b_rag_elements"}
+                           "s3b_rag_elements", "s6_finetuned"}
 
 
 def test_setup_2b_swaps_the_comparison_page_and_refuses_the_matching_prompt():

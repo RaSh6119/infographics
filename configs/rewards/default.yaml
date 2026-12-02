@@ -2,57 +2,30 @@
 #   reward = gate * (w_checklist * checklist + w_visual * visual) / (w_checklist + w_visual)
 # Ablation 2 (checklist only) sets w_visual: 0. Ablation 3 sets judge.mode: absolute.
 # Changing anything here changes what the policy is trained toward: version it with the run.
+# Thresholds (legible font size, length budget, ...) are constants in rewards/checklist.py.
 
-version: 1
+version: 2
 w_checklist: 0.5
 w_visual: 0.5
 
 checklist:
-  # Each component scores 0-1. Components that don't apply (icons, when a prompt offers none) are
-  # left out and the remaining weights renormalized.
+  # Each component scores 0-1; the checklist is their weighted mean (weights are renormalized).
   weights:
     required_text: 0.35    # every required phrase visible, legible, uncovered and inside the page
     no_added_facts: 0.15   # no numbers or drug names that the prompt didn't give
     layout: 0.15           # all text inside the page, unclipped, uncovered, not overlapping
-    contrast: 0.10         # WCAG 2: 4.5:1, or 3:1 for large text
     length: 0.10           # labels only: few words beyond the required text
-    icons: 0.05            # placed icons come from allowed_icons (setup 3 prompts only)
     style: 0.10            # Arial, palette colours, landscape height
 
-  min_font_px: 14          # below this, text doesn't count as legible
-  min_ink_ratio: 0.6       # share of a text's glyph pixels that must actually be drawn
-  min_in_page: 0.95        # share of a text's box that must be inside the page and unclipped
-  overlap_threshold: 0.3   # boxes sharing more than this share of the smaller box overlap
-
-  added_fact_penalty: 0.5  # no_added_facts loses this much per added number or drug name
-  # Small standalone numbers (step badges "1", "2" ...) are allowed up to this value.
-  max_ordinal: 10
-  # Drug and prevention terms that count as an added fact when the prompt doesn't mention them.
-  fact_terms: [truvada, descovy, apretude, yeztugo, cabotegravir, lenacapavir, tenofovir,
-               emtricitabine, pep, doxypep, u=u, condom, condoms]
-
-  # Extra words: visible words beyond the required text. Full score up to the budget, falling
-  # to 0 at length_zero_at x budget. Budget = max(min_budget, budget_share x required words).
-  length_min_budget: 8
-  length_budget_share: 0.5
-  length_zero_at: 3.0
-
-  # Style, from configs/system_prompt_ft.md: the original palette (configs/system_prompt.md) plus
-  # the colours the clinician-approved gold pages use (their :root variables in
+  # From configs/system_prompt_ft.md: the original palette (configs/system_prompt.md) plus the
+  # colours the clinician-approved gold pages use (their :root variables in
   # data/infographics_html/symbols.css, and two drawn directly: pink #d4a6cf, light skin #f7e8c6).
-  font: arial
   palette: ["#08344c", "#51b4d6", "#b3b3b3", "#eb4f41", "#3576bc", "#6283bb", "#66aa67",
             "#bcddee", "#2a76bc", "#7394cd", "#6689aa", "#eed394", "#d3b27e", "#efbb27",
             "#fad51f", "#7768ae", "#569bbe", "#aec45a", "#f4e84d", "#2c5366", "#e3352b",
             "#d4a6cf", "#f7e8c6"]
-  palette_tolerance: 60     # RGB distance to the nearest palette colour (anti-aliasing slack)
-  saturation_min: 40        # pixels with (max - min channel) below this are grey/white: ignored
-  height_range: [600, 1000] # px; the contract asks for about 760
 
 judge:
   model: configs/judges/qwen3_vl_8b.yaml
-  mode: pairwise           # pairwise (rank within each GRPO group) or absolute (1-10 score)
-  both_orders: true        # each pair judged A/B and B/A, to cancel position bias
+  mode: pairwise           # pairwise (rank within each GRPO group, both orders) or absolute (1-10)
   temperature: 0.0
-  max_workers: 32          # concurrent judge requests to the vLLM server
-  lone_page_score: 0.5     # visual score when only one page in a group rendered

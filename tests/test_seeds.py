@@ -86,29 +86,19 @@ SPACE = load_seed_space(Path(__file__).resolve().parents[1] / "configs" / "seed_
 
 def list_seed(n=8, notes=()):
     items = [{"label": f"Tip {chr(65 + i)}", "depicts": f"picture {i}"} for i in range(n)]
-    items[2]["depicts"] = "a television showing a telenovela"
     return seed(items=items, structure=f"list of {n} separate tips", call_to_action="",
                 cultural_notes=list(notes))
 
 
-def test_variants_never_rewrite_titles_or_labels_and_keep_counts_consistent():
+def test_variants_change_only_audience_notes_and_sections():
     base = list_seed()
     records = expand_seed(base, SPACE, 30, random.Random(0))
     assert records[0]["id"] == "seed_99" and len({r["prompt"] for r in records}) == len(records)
-    allowed = set(seed_labels(base)) | {"T"}
     for record in records:
-        assert set(record["required_text"]) <= allowed and record["required_text"][0] == "T"
-        kept = len(record["required_text"]) - 1
-        assert kept >= 3
+        assert record["required_text"] == records[0]["required_text"]  # same title and labels
         if "Layout:" in record["prompt"]:
-            assert f"list of {kept} separate tips" in record["prompt"]
-    assert any("items" in r["meta"].get("variant", {}) for r in records)
-
-
-def test_items_a_seed_note_mentions_are_always_kept():
-    base = list_seed(notes=["the daily TV program is a telenovela"])
-    for record in expand_seed(base, SPACE, 30, random.Random(1)):
-        assert "Tip C" in record["required_text"]
+            assert "Layout: list of 8 separate tips." in record["prompt"]
+        assert set(record["meta"].get("variant", {})) <= {"audience", "notes", "left_out"}
 
 
 def test_expansion_is_deterministic():

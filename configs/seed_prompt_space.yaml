@@ -1,6 +1,7 @@
 # How the gold pages' prompts (data/infographics_html/seeds.jsonl) are varied into GRPO prompts by
-# scripts/make_seed_prompt_set.py. Titles, labels, pictures and key messages are never rewritten,
-# so no variant states anything the clinician-approved page doesn't.
+# scripts/make_seed_prompt_set.py: a variant changes only the audience, adds design notes and may
+# leave out optional sections. Titles, items, labels and key messages are never changed, so no
+# variant states anything the clinician-approved page doesn't.
 #
 # Drafted by Claude on 2026-11-30 for review. The worksheet prompts (configs/prompt_space.yaml) use
 # PrEP audiences; these pages are about HIV treatment, so they get their own.
@@ -30,8 +31,6 @@ cultural_notes:
   - "Use simple symbols instead of drawing body parts."
 notes_per_prompt: [0, 2]
 
-# Lists and processes with more than 3 variable items drop up to this many (never below 3).
-max_items_dropped: 3
 # Share of variants that leave out each optional section. Without "Layout:" the model chooses the
 # layout itself; without "Main message:" and "Pictures:" a prompt looks like the worksheet test
 # prompts, which have no source for either.

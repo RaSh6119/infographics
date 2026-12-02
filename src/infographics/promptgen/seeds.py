@@ -164,56 +164,15 @@ def seed_to_record(seed: dict, record_id: str | None = None, hide: tuple[str, ..
 
 # --- variants for GRPO --------------------------------------------------------------------------
 
-MIN_ITEMS = 3
-
-
-_NOTE_STOPWORDS = {"labelled", "labeled", "includes", "include", "health"}
-
-
-def _note_words(notes: list[str]) -> set[str]:
-    words = {w.strip('.,"()').lower() for note in notes for w in note.split()}
-    return {w for w in words if len(w) >= 6 and w not in _NOTE_STOPWORDS}
-
-
-def _fixed(item: dict, index: int, count: int, kind: str, note_words: set[str]) -> bool:
-    """Items a variant always keeps: pictures without a label ("(start)", "(end)"), a process's
-    last item (its outcome, 06's "Undetectable"), and items the seed's own design notes are about
-    (06's note on religion or spirituality, 01's on the telenovela)."""
-    label = item["label"].strip()
-    text = {w.strip('.,"()').lower() for w in f"{label} {item['depicts']}".split()}
-    return ((label.startswith("(") and label.endswith(")")) or (kind == "process" and index == count - 1)
-            or bool(text & note_words))
-
 
 def seed_variant(seed: dict, space: dict, rng) -> tuple[dict, tuple[str, ...], dict]:
-    """A copy of the seed with a different audience, extra design notes and, for lists and
-    processes with enough items, a subset of the items (lists also reorder them); each optional
-    section is left out with its share in space["drop_share"].
+    """A copy of the seed with a different audience and extra design notes; each optional section
+    is left out with its share in space["drop_share"].
 
-    Returns (variant seed, sections left out, what changed). Titles, labels and key messages are never
-    rewritten, so a variant states nothing the clinician-approved page doesn't."""
+    Returns (variant seed, sections left out, what changed). Titles, items, labels and key messages
+    are never changed, so a variant states nothing the clinician-approved page doesn't."""
     p = seed["prompt"]
-    kind = seed_type(seed)
-    items = list(p["items"])
     changes: dict = {}
-
-    note_words = _note_words(p.get("cultural_notes", []))
-    variable = [i for i, item in enumerate(items) if not _fixed(item, i, len(items), kind, note_words)]
-    if kind in ("list", "process") and len(variable) > MIN_ITEMS:
-        keep = rng.randint(max(MIN_ITEMS, len(variable) - space["max_items_dropped"]), len(variable))
-        chosen = set(rng.sample(variable, keep))
-        new_items = [item for i, item in enumerate(items) if i not in variable or i in chosen]
-        if kind == "list":
-            rng.shuffle(new_items)
-        if keep != len(variable):
-            changes["items"] = f"{keep} of {len(variable)}"
-        if kind == "list" and new_items != [it for it in items if it in new_items]:
-            changes["order"] = "shuffled"
-        structure = re.sub(rf"\b{len(variable)}\b", str(keep), p["structure"])
-        items = new_items
-    else:
-        structure = p["structure"]
-
     kind_of_audience = "public" if "general public" in p["audience"] else "treatment"
     audience = rng.choice([p["audience"], *space["audiences"][kind_of_audience]])
     if audience != p["audience"]:
@@ -225,15 +184,13 @@ def seed_variant(seed: dict, space: dict, rng) -> tuple[dict, tuple[str, ...], d
     hide = tuple(s for s in OPTIONAL_SECTIONS if rng.random() < space["drop_share"][s])
     if hide:
         changes["left_out"] = list(hide)
-
-    variant = {**seed, "prompt": {**p, "items": items, "structure": structure, "audience": audience,
+    variant = {**seed, "prompt": {**p, "audience": audience,
                                   "cultural_notes": [*p.get("cultural_notes", []), *notes]}}
     return variant, hide, changes
 
 
 def expand_seed(seed: dict, space: dict, count: int, rng) -> list[dict]:
-    """The seed's own prompt plus up to count - 1 distinct variants (fewer if the seed allows
-    fewer: a two-item page only varies audience, notes and layout)."""
+    """The seed's own prompt plus up to count - 1 distinct variants."""
     records = [seed_to_record(seed)]
     seen = {records[0]["prompt"]}
     attempts = 0
@@ -251,8 +208,7 @@ def load_seed_space(path: str | Path) -> dict:
     import yaml
 
     space = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    for key in ("audiences", "cultural_notes", "notes_per_prompt", "max_items_dropped",
-                "drop_share", "per_seed"):
+    for key in ("audiences", "cultural_notes", "notes_per_prompt", "drop_share", "per_seed"):
         if key not in space:
             raise ValueError(f"{path}: missing {key!r}")
     if set(space["drop_share"]) != set(OPTIONAL_SECTIONS):

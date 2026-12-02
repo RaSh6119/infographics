@@ -26,7 +26,7 @@ from infographics.harness.symbols import strip_library  # noqa: E402
 from infographics.promptgen.seeds import SEEDS_PATH, gold_html, load_seeds, seed_to_record  # noqa: E402
 from infographics.rewards.reward import load_reward_config, score_one  # noqa: E402
 
-COMPONENTS = ("required_text", "no_added_facts", "layout", "contrast", "length", "style")
+COMPONENTS = ("required_text", "no_added_facts", "layout", "length", "style")
 
 
 def main() -> None:

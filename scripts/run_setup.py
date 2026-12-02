@@ -63,7 +63,10 @@ def main() -> None:
     run_name = args.run_name or f"{args.setup}__{model_config['name']}__{args.prompts.stem}"
     if args.limit:
         run_name += f"__first{args.limit}"
-    system_prompt = SYSTEM_PROMPT_PATH.read_bytes()
+    if args.setup == "s6_finetuned":  # the fine-tuning system prompt, catalog filled in
+        system_prompt = build_messages(prompts[0])[0]["content"].encode("utf-8")
+    else:
+        system_prompt = SYSTEM_PROMPT_PATH.read_bytes()
     logger = RunLogger(
         ROOT / "runs" / args.prompts.stem / run_name,
         {
