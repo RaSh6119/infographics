@@ -36,7 +36,7 @@ MIN_INK_RATIO = 0.6    # share of a text's glyph pixels that must actually be dr
 MIN_IN_PAGE = 0.95     # share of a text's box that must be inside the page and unclipped
 # Unsupported content
 WORD_PENALTY = 0.25   # per word that isn't in the prompt
-FACT_PENALTY = 0.5    # per number, drug name or symbol (such as "\u2260") that isn't in the prompt
+FACT_PENALTY = 0.5    # per number, drug name or symbol (such as "\u2265") that isn't in the prompt
 MAX_ORDINAL = 10      # a standalone number up to this is a step badge, not a fact
 SAFE_SYMBOLS = "=+|~\u2190\u2192\u2194"
 FACT_TERMS = {"truvada", "descovy", "apretude", "yeztugo", "cabotegravir", "lenacapavir", "tenofovir",
@@ -110,6 +110,8 @@ def score_supported(prompt: Prompt, page: PageText, html: str) -> tuple[float, d
         facts += [c for c in unicodedata.normalize("NFKC", text)
                   if unicodedata.category(c) == "Sm" and c not in SAFE_SYMBOLS and c not in prompt.prompt]
     score = max(0.0, 1 - WORD_PENALTY * len(words) - FACT_PENALTY * len(facts))
+    if "\u2260" in facts:  # reverses the meaning of the claim it's in
+        score = 0.0
     return score, {"words": words, "facts": facts}
 
 

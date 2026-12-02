@@ -48,6 +48,30 @@ def test_gate_zeroes_pages_that_fail_to_render_and_checklist_scores_the_rest(tmp
     assert empty.gate == 0 and empty.failures == ["no_html"]
 
 
+@pytest.mark.parametrize(
+    "extra, failure",
+    [("<script>1</script>", "script"), ('<svg onload="f()"></svg>', "script"),
+     ("<canvas></canvas>", "canvas"),
+     ('<iframe srcdoc="x"></iframe>', "embedded"), ('<object data="x"></object>', "embedded"),
+     ('<input value="x">', "embedded"), ("<style>li{list-style-type:'Truvada '}</style>", "list_marker"), ('<img src="data:image/svg+xml,x">', "data_image"),
+     ("<style>p::after{content:'Truvada'}</style>", "css_text"),
+     ("<style>p::after{content:attr(title)}</style>", "css_text"),
+     ("<style>p::after{content:'\u2260'}</style>", "css_text")],
+)
+def test_text_the_checklist_cannot_read_fails_the_gate(tmp_path, extra, failure):
+    with RewardScorer(config(), tmp_path, workers=0) as scorer:
+        result = scorer.score([PROMPT], [GOOD.replace("</body>", extra + "</body>")], tmp_path / "b")[0]
+    assert result.gate == 0 and result.failures == [failure]
+
+
+def test_css_content_shapes_and_flex_alignment_are_allowed(tmp_path):
+    extra = """<style>p::after{content:""} div{display:flex;justify-content:center}</style>
+    <!-- Main Content: Side-by-Side --><div style="align-content:center" class="box"></div>
+    <ul style="list-style:none" class="plain"><li>Get tested</li></ul>"""
+    with RewardScorer(config(), tmp_path, workers=0) as scorer:
+        assert scorer.score([PROMPT], [GOOD.replace("</body>", extra + "</body>")], tmp_path / "b")[0].gate == 1
+
+
 def test_an_added_claim_lowers_the_whole_reward(tmp_path):
     claim = GOOD.replace("</body>", "<p style='font-size:24px'>Truvada works 99%</p></body>")
     with RewardScorer(config(), tmp_path, workers=0) as scorer:

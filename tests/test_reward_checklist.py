@@ -130,7 +130,7 @@ def label(text):
 @pytest.mark.parametrize(
     "text, supported",
     [("Get tested", 1.0), ("3", 1.0), ("Tip", 0.75), ("50%", 0.5), ("Truvada", 0.5),
-     ("Truvada 50%", 0.0), ("condoms \u2260 PrEP", 0.5), ("condoms = PrEP", 1.0),
+     ("Truvada 50%", 0.0), ("condoms \u2260 PrEP", 0.0), ("condoms \u2265 PrEP", 0.5), ("condoms = PrEP", 1.0),
      ("Stop taking pills when you feel better", 0.0)],
 )
 def test_text_the_prompt_did_not_give_lowers_supported(renderer, tmp_path, text, supported):

@@ -4,7 +4,7 @@
 
 supported (0-1) drops for text the prompt didn't give (rewards/checklist.py).
 gate is 1 when the reply holds HTML that renders without failures (src/infographics/harness/
-renderer.py), else 0. Rendering and the checklist run in worker processes, each with its own
+renderer.py) and draws no text the checklist can't read (FORBIDDEN), else 0. Rendering and the checklist run in worker processes, each with its own
 browser, because one GRPO step renders batch x group pages (16 x 5 = 80 in WebCatalyst's setup).
 The judge then ranks the rendered pages within each prompt's group.
 
@@ -21,6 +21,7 @@ from __future__ import annotations
 import atexit
 import json
 import multiprocessing
+import re
 import shutil
 import traceback
 from collections import defaultdict
@@ -70,6 +71,18 @@ class PageScore:
         return asdict(self)
 
 
+# Ways to draw text that the checklist can't read. The system prompt forbids them.
+FORBIDDEN = {
+    "script": re.compile(r"<script\b|<[^>]*\son\w+\s*=", re.I),
+    "canvas": re.compile(r"<canvas\b", re.I),
+    "embedded": re.compile(r"<(iframe|object|embed|input)\b", re.I),
+    "list_marker": re.compile(r"""list-style(-type)?\s*:[^;}"'<>]*(?<=[\s:])["'][^"']*\w""", re.I),
+    "data_image": re.compile(r"data:image/", re.I),
+    # Not content: "" (used to draw shapes) or a lone symbol, but "\u2260" reverses a claim.
+    "css_text": re.compile(r"""(?<![-\w])content\s*:[^;}"'<>]*(["'][^"']*[\w\u2260][^"']*["']|attr\(|var\()""", re.I),
+}
+
+
 # ---------- worker side: one browser per process ----------
 
 _renderer: Renderer | None = None
@@ -87,6 +100,9 @@ def score_one(prompt: Prompt, reply: str, png: str, checklist_config: dict) -> P
     html = extract_html(reply)
     if html is None:
         return PageScore(prompt.id, gate=0, failures=["no_html"])
+    forbidden = [name for name, pattern in FORBIDDEN.items() if pattern.search(html)]
+    if forbidden:
+        return PageScore(prompt.id, gate=0, failures=forbidden)
 
     # Fine-tuned pages place the gold pages' shared symbols by id (<use href="#hero">); add their
     # definitions. Pages that use none are unchanged.
