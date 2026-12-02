@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from infographics.backends.factory import load_model_config  # noqa: E402
 from infographics.training.data import sft_rows  # noqa: E402
+from infographics.training.serving import write_model_configs  # noqa: E402
 
 
 def main() -> None:
@@ -44,6 +45,9 @@ def main() -> None:
 
     # Prompt (system + user) and completion (the gold HTML): TRL trains on the completion only.
     rows = [{"prompt": r["messages"][:2], "completion": r["messages"][2:]} for r in sft_rows(ROOT / config["train"])]
+    template_kwargs = model_config.get("extra_body", {}).get("chat_template_kwargs")  # e.g. thinking off
+    if template_kwargs:
+        rows = [{**row, "chat_template_kwargs": template_kwargs} for row in rows]
 
     trainer = SFTTrainer(
         model=model_config["model"],
@@ -53,7 +57,7 @@ def main() -> None:
                                task_type="CAUSAL_LM"),
         args=SFTConfig(
             output_dir=str(out_dir),
-            model_init_kwargs={"revision": model_config["checkpoint"], "torch_dtype": "bfloat16"},
+            model_init_kwargs={"revision": model_config["checkpoint"], "dtype": "bfloat16"},
             learning_rate=config["learning_rate"],
             num_train_epochs=config["epochs"],
             max_steps=args.max_steps,
@@ -72,8 +76,7 @@ def main() -> None:
         example = trainer.train_dataset[0]
         tokenizer = trainer.processing_class
         print(tokenizer.decode(example["input_ids"]))
-        mask = example.get("completion_mask") or [1] * len(example["input_ids"])
-        trained = [t for t, m in zip(example["input_ids"], mask) if m]
+        trained = [label for label in example["labels"] if label != -100]
         print(f"\n--- {len(example['input_ids'])} tokens, {len(trained)} trained on. Trained part starts:")
         print(tokenizer.decode(trained[:60]))
         return
@@ -84,19 +87,9 @@ def main() -> None:
 
     trainer.train()
 
-    # One model config per saved epoch, for evaluation with scripts/run_setup.py.
-    for checkpoint in sorted(out_dir.glob("checkpoint-*")):
-        served = f"{run_name}-{checkpoint.name}"
-        (checkpoint / "model.yaml").write_text(yaml.safe_dump({
-            **model_config,
-            "name": served,
-            "model": served,
-            "checkpoint": f"{model_config['checkpoint']}+{checkpoint.relative_to(ROOT)}",
-        }, sort_keys=False), encoding="utf-8")
-    modules = " ".join(f"{run_name}-{c.name}={c}" for c in sorted(out_dir.glob("checkpoint-*")))
-    print(f"\nServe the epochs for evaluation:\n  vllm serve {model_config['model']} "
-          f"--revision {model_config['checkpoint']} --enable-lora --max-lora-rank {config['lora']['r']} "
-          f"--lora-modules {modules}")
+    base = f"{model_config['model']} --revision {model_config['checkpoint']}"
+    print("\nServe the epochs for evaluation:\n  "
+          + write_model_configs(out_dir, run_name, model_config, base, config["lora"]["r"]))
 
 
 if __name__ == "__main__":

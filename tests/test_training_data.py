@@ -47,3 +47,15 @@ def test_finetuned_setup_uses_ft_prompt_and_injects_the_library():
     html = '<!doctype html><html><head></head><body><svg><use href="#hero"/></svg></body></html>'
     injected, extra, failures = POSTPROCESSORS["s6_finetuned"](prompt, html)
     assert 'id="hero"' in injected and not failures
+
+
+def test_saved_checkpoints_get_a_model_config_run_setup_can_load(tmp_path):
+    from infographics.backends.factory import load_model_config
+    from infographics.training.serving import write_model_configs
+
+    base = load_model_config(ROOT / "configs" / "models" / "qwen3_5_9b.yaml")
+    for step in (3, 12):
+        (tmp_path / f"checkpoint-{step}").mkdir()
+    command = write_model_configs(tmp_path, "run", base, "base", 16)
+    assert load_model_config(tmp_path / "checkpoint-12" / "model.yaml")["model"] == "run-checkpoint-12"
+    assert command.index("checkpoint-3=") < command.index("checkpoint-12=")

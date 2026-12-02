@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from infographics.backends.base import Backend, Message
 from infographics.harness.prompts import Prompt
 
-RUBRIC = """You judge patient-facing HIV prevention infographics for a clinic. Judge only what you
+RUBRIC = """You judge patient-facing HIV infographics for a clinic. Judge only what you
 see in the images. A separate check already verifies the exact wording, so do not judge spelling.
 
 Prefer the infographic that better meets these criteria, in this order:

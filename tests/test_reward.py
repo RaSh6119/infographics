@@ -136,6 +136,13 @@ def test_trl_call_returns_one_reward_per_completion_and_logs(tmp_path):
     assert (tmp_path / "call_00000" / f"0000_{PROMPT.id}.reply.txt").exists()
 
 
+def test_training_stops_when_the_judge_fails(tmp_path):
+    reward = InfographicReward({PROMPT.id: PROMPT}, config(w_visual=0.5), tmp_path,
+                               judge=VisualJudge(FakeJudge(reply="broken")), workers=0)
+    with pytest.raises(RuntimeError, match="judge calls failed"):
+        reward(prompts=[None] * 2, completions=[GOOD, GOOD], prompt_id=[PROMPT.id] * 2)
+
+
 def test_reply_text_handles_strings_and_chat_messages():
     assert reply_text("x") == "x"
     assert reply_text([{"role": "assistant", "content": "y"}]) == "y"

@@ -71,6 +71,8 @@ class PageScore:
         return asdict(self)
 
 
+MAX_JUDGE_FAILURES = 0.1  # share of a step's judge calls; above it, training stops
+
 # Ways to draw text that the checklist can't read. The system prompt forbids them.
 FORBIDDEN = {
     "script": re.compile(r"<script\b|<[^>]*\son\w+\s*=", re.I),
@@ -258,11 +260,20 @@ class InfographicReward:
         self.keep_every = keep_every
         self.calls = 0
 
+    def _judge_failures(self) -> tuple[int, int]:
+        stats = self.scorer.judge.stats if self.scorer.judge else None
+        return (stats.errors + stats.unparsed, stats.calls) if stats else (0, 0)
+
     def __call__(self, prompts, completions, prompt_id: list[str], **kwargs) -> list[float]:
         batch_prompts = [self.prompts_by_id[i] for i in prompt_id]
         replies = [reply_text(c) for c in completions]
         batch_dir = self.out_dir / f"call_{self.calls:05d}"
+        failed_before, calls_before = self._judge_failures()
         results = self.scorer.score(batch_prompts, replies, batch_dir)
+        failed, calls = (after - before for after, before in
+                         zip(self._judge_failures(), (failed_before, calls_before)))
+        if failed > MAX_JUDGE_FAILURES * calls:  # failed calls score as ties: don't train on them
+            raise RuntimeError(f"{failed} of {calls} judge calls failed or couldn't be parsed")
 
         with open(self.out_dir / "rewards.jsonl", "a", encoding="utf-8") as log:
             for n, result in enumerate(results):
