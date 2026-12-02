@@ -18,6 +18,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import asdict, dataclass, field
+from html.parser import HTMLParser
 from pathlib import Path
 
 import numpy as np
@@ -46,7 +47,10 @@ def normalize_word(word: str) -> str:
 
 
 def words_of(text: str) -> list[str]:
-    return [w for w in map(normalize_word, text.split()) if w]
+    """"/" separates words, hyphens are ignored ("get-ting" is "getting"), and standalone symbols
+    are dropped: a page may draw the "=" in "Undetectable = Untransmittable"."""
+    words = (normalize_word(w).replace("-", "") for w in text.replace("/", " ").split())
+    return [w for w in words if any(c.isalnum() for c in w)]
 
 
 @dataclass
@@ -69,6 +73,43 @@ class PageText:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+class _SymbolTextParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.open: list[tuple[str, str | None]] = []  # (tag, id) of the open elements
+        self.placed: set[str] = set()                 # ids placed by a <use>
+        self.texts: list[tuple[list, str]] = []       # (open elements, text)
+
+    def handle_starttag(self, tag, attrs):
+        self.handle_startendtag(tag, attrs)
+        self.open.append((tag, dict(attrs).get("id")))
+
+    def handle_startendtag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "use":
+            self.placed.add((attrs.get("href") or attrs.get("xlink:href") or "").lstrip("#"))
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.open) - 1, -1, -1):
+            if self.open[i][0] == tag:
+                del self.open[i:]
+                return
+
+    def handle_data(self, data):
+        if data.strip() and any(tag in ("text", "foreignobject") for tag, _ in self.open):
+            self.texts.append((list(self.open), data.strip()))
+
+
+def symbol_texts(html: str) -> list[str]:
+    """Text inside the page's own definitions (<defs>, <symbol>) and any element a <use> places. It
+    can be drawn on the page without being a text item. Pass the HTML before the symbol library is
+    injected, so the library's own lettering isn't included."""
+    parser = _SymbolTextParser()
+    parser.feed(html)
+    return [text for elements, text in parser.texts
+            if any(tag in ("defs", "symbol") or i in parser.placed for tag, i in elements)]
 
 
 def _load_rgb(path: str | Path) -> np.ndarray:

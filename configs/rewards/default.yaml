@@ -1,22 +1,14 @@
 # Phase 1 reward: render gate -> checklist score -> visual rank.
-#   reward = gate * (w_checklist * checklist + w_visual * visual) / (w_checklist + w_visual)
+#   reward = gate * supported * (w_checklist * checklist + w_visual * visual) / (w_checklist + w_visual)
 # Ablation 2 (checklist only) sets w_visual: 0. Ablation 3 sets judge.mode: absolute.
 # Changing anything here changes what the policy is trained toward: version it with the run.
-# Thresholds (legible font size, length budget, ...) are constants in rewards/checklist.py.
+# The checklist formula and thresholds (legible font size, penalties, ...) are constants in rewards/checklist.py.
 
-version: 2
+version: 3
 w_checklist: 0.5
 w_visual: 0.5
 
 checklist:
-  # Each component scores 0-1; the checklist is their weighted mean (weights are renormalized).
-  weights:
-    required_text: 0.35    # every required phrase visible, legible, uncovered and inside the page
-    no_added_facts: 0.15   # no numbers or drug names that the prompt didn't give
-    layout: 0.15           # all text inside the page, unclipped, uncovered, not overlapping
-    length: 0.10           # labels only: few words beyond the required text
-    style: 0.10            # Arial, palette colours, landscape height
-
   # From configs/system_prompt_ft.md: the original palette (configs/system_prompt.md) plus the
   # colours the clinician-approved gold pages use (their :root variables in
   # data/infographics_html/symbols.css, and two drawn directly: pink #d4a6cf, light skin #f7e8c6).

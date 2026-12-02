@@ -1,7 +1,8 @@
 """The full Phase 1 reward: render gate -> checklist score -> visual rank.
 
-    reward = gate * (w_checklist * checklist + w_visual * visual) / (w_checklist + w_visual)
+    reward = gate * supported * (w_checklist * checklist + w_visual * visual) / (w_checklist + w_visual)
 
+supported (0-1) drops for text the prompt didn't give (rewards/checklist.py).
 gate is 1 when the reply holds HTML that renders without failures (src/infographics/harness/
 renderer.py), else 0. Rendering and the checklist run in worker processes, each with its own
 browser, because one GRPO step renders batch x group pages (16 x 5 = 80 in WebCatalyst's setup).
@@ -94,7 +95,7 @@ def score_one(prompt: Prompt, reply: str, png: str, checklist_config: dict) -> P
         return PageScore(prompt.id, gate=0, failures=[f.kind for f in render.failures], png=render.png_path)
 
     page = analyze_page(render.inspection, render.png_path)
-    result = score_checklist(prompt, page, render.png_path, checklist_config)
+    result = score_checklist(prompt, html, page, render.png_path, checklist_config)
     for extra in (render.inspection["notext_png"], render.inspection["textonly_png"]):
         Path(extra).unlink(missing_ok=True)
     return PageScore(
@@ -199,7 +200,8 @@ class RewardScorer:
             visual = result.visual if result.visual is not None else LONE_PAGE_SCORE
             visual_part = w_v * visual if self.judge is not None else 0.0
             weight = w_c + (w_v if self.judge is not None else 0.0)
-            result.reward = round(result.gate * (w_c * result.checklist + visual_part) / weight, 6)
+            supported = result.checklist_components["supported"]
+            result.reward = round(supported * (w_c * result.checklist + visual_part) / weight, 6)
         return results
 
 

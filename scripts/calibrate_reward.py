@@ -26,7 +26,7 @@ from infographics.harness.symbols import strip_library  # noqa: E402
 from infographics.promptgen.seeds import SEEDS_PATH, gold_html, load_seeds, seed_to_record  # noqa: E402
 from infographics.rewards.reward import load_reward_config, score_one  # noqa: E402
 
-COMPONENTS = ("required_text", "no_added_facts", "layout", "length", "style")
+COMPONENTS = ("required_text", "layout", "style", "supported")
 
 
 def main() -> None:
@@ -54,9 +54,10 @@ def main() -> None:
         score = f"{result.checklist:5.2f}" if result.checklist is not None else "    -"
         print(f"{record['id']:8} {record['split']:5} {result.gate:4} {score} {cells}")
         details = result.checklist_details or {}
-        for key in ("missing_phrases", "added_facts", "extra_words"):
-            if details.get(key):
-                print(f"{'':10}{key}: {details[key]}")
+        if details.get("missing_phrases"):
+            print(f"{'':10}missing: {details['missing_phrases']}")
+        if comps.get("supported", 1) < 1:
+            print(f"{'':10}unsupported: {details['unsupported']}")
         if result.failures:
             print(f"{'':10}failures: {result.failures}")
         rows.append({"id": record["id"], "split": record["split"], **result.__dict__})

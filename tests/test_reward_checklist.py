@@ -46,15 +46,14 @@ def check(renderer, tmp_path, target=TARGET, extra="", prompt=PROMPT):
     result = renderer.render(html, tmp_path / "page.png", inspect=True)
     assert result.ok, result.failures
     page = analyze_page(result.inspection, result.png_path)
-    return score_checklist(prompt, page, result.png_path, CONFIG)
+    return score_checklist(prompt, html, page, result.png_path, CONFIG)
 
 
 def test_good_page_scores_full_on_text_and_layout(renderer, tmp_path):
     result = check(renderer, tmp_path)
     assert result.components["required_text"] == 1.0
     assert result.components["layout"] == 1.0
-    assert result.components["no_added_facts"] == 1.0
-    assert result.components["length"] == 1.0
+    assert result.components["supported"] == 1.0
     assert result.details["missing_phrases"] == []
     assert result.score > 0.9
 
@@ -86,6 +85,24 @@ def test_text_a_reader_cannot_see_does_not_count(renderer, tmp_path, target, ext
     assert result.components["required_text"] == 0.75
 
 
+def test_small_lettering_does_not_lower_layout(renderer, tmp_path):
+    result = check(renderer, tmp_path, extra='<div class="l" style="left:80px;top:450px;font-size:9px">Get tested</div>')
+    assert result.components["layout"] == 1.0
+
+
+def test_a_label_on_a_placed_symbol_counts_as_drawn(renderer, tmp_path):
+    target = ('<svg style="position:absolute;left:480px;top:280px" width="200" height="60"><defs>'
+              '<rect id="cell" width="200" height="60" fill="#fad51f"/></defs><use href="#cell"/>'
+              '<text x="10" y="35" font-size="24" fill="#08344c">Take PrEP</text></svg>')
+    assert check(renderer, tmp_path, target).score > 0.99
+
+
+def test_a_symbol_placed_over_a_label_hides_it(renderer, tmp_path):
+    cover = ('<svg style="position:absolute;left:470px;top:290px" width="170" height="50"><defs>'
+             '<rect id="cell" width="170" height="50" fill="#fad51f"/></defs><use href="#cell"/></svg>')
+    assert "Take PrEP" in check(renderer, tmp_path, extra=cover).details["missing_phrases"]
+
+
 def test_svg_text_scaled_up_by_its_viewbox_counts(renderer, tmp_path):
     target = ('<svg style="position:absolute;left:480px;top:280px" viewBox="0 0 100 50" width="400" '
               'height="200"><text x="5" y="20" font-size="8" fill="#08344c">Take PrEP</text></svg>')
@@ -106,22 +123,41 @@ def test_a_word_hyphenated_across_lines_counts(renderer, tmp_path, target):
     assert check(renderer, tmp_path, target).components["required_text"] == 1.0
 
 
-def test_added_number_and_drug_name_are_penalised(renderer, tmp_path):
-    extra = ('<div class="l" style="left:480px;top:450px">Cuts risk 50%</div>'
-             '<div class="l" style="left:80px;top:450px">Truvada</div>')
-    result = check(renderer, tmp_path, extra=extra)
-    assert sorted(result.details["added_facts"]) == ["50", "truvada"]
-    assert result.components["no_added_facts"] == 0.0
+def label(text):
+    return f'<div class="l" style="left:80px;top:450px">{text}</div>'
 
 
-def test_step_badges_are_not_added_facts(renderer, tmp_path):
-    extra = '<div class="l" style="left:40px;top:300px">1</div><div class="l" style="left:440px;top:300px">2</div>'
-    assert check(renderer, tmp_path, extra=extra).components["no_added_facts"] == 1.0
+@pytest.mark.parametrize(
+    "text, supported",
+    [("Get tested", 1.0), ("3", 1.0), ("Tip", 0.75), ("50%", 0.5), ("Truvada", 0.5),
+     ("Truvada 50%", 0.0), ("condoms \u2260 PrEP", 0.5), ("condoms = PrEP", 1.0),
+     ("Stop taking pills when you feel better", 0.0)],
+)
+def test_text_the_prompt_did_not_give_lowers_supported(renderer, tmp_path, text, supported):
+    assert check(renderer, tmp_path, extra=label(text)).components["supported"] == supported
 
 
-def test_paragraphs_lower_the_length_score(renderer, tmp_path):
-    words = " ".join(["word"] * 40)
-    extra = f'<p style="position:absolute;left:80px;top:400px;width:900px;font-size:18px;margin:0">{words}</p>'
-    result = check(renderer, tmp_path, extra=extra)
-    assert result.details["extra_words"] == 40
-    assert result.components["length"] < 1.0
+@pytest.mark.parametrize(
+    "svg",
+    ['<defs><g id="z"><text y="30" font-size="24">Truvada 99%</text></g></defs>',
+     '<symbol id="z"><text y="30" font-size="24">Truvada 99%</text></symbol>',
+     '<g style="display:none"><g id="z"><text y="30" font-size="24">Truvada 99%</text></g></g>'],
+    ids=["defs", "symbol", "hidden-group"],
+)
+def test_text_placed_with_use_is_checked_too(renderer, tmp_path, svg):
+    extra = f'<svg style="position:absolute;left:80px;top:400px" width="400" height="60">{svg}<use href="#z"/></svg>'
+    assert check(renderer, tmp_path, extra=extra).components["supported"] == 0.0
+
+
+def test_a_drawn_equals_sign_and_a_slash_do_not_hide_the_words():
+    from infographics.rewards.page_text import words_of
+
+    assert words_of("Undetectable = Untransmittable") == ["undetectable", "untransmittable"]
+    assert words_of("Rash/Allergy") == words_of("Rash / Allergy")
+    assert words_of("U=U") == ["u=u"]
+
+
+def test_style_earns_nothing_when_the_text_is_unreadable(renderer, tmp_path):
+    cover = '<div style="position:absolute;left:0;top:0;width:1080px;height:760px;background:#51b4d6"></div>'
+    result = check(renderer, tmp_path, extra=cover)
+    assert result.components["style"] > 0.5 and result.score == 0.0

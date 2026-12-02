@@ -183,6 +183,8 @@ html, body { background: #fff !important; }
   visibility: visible !important;
 }
 img, video, canvas, iframe, object, embed { visibility: hidden !important; }
+/* "svg *" below doesn't match inside a <use>'s shadow tree, so hide placed symbols whole. */
+use { display: none !important; }
 svg *:not(text):not(tspan):not(textPath) { visibility: hidden !important; }
 /* HTML inside an SVG foreignObject is text too. The :not(#x) adds an id's worth of specificity,
    so this beats the rule above. */

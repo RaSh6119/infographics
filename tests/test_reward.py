@@ -48,6 +48,13 @@ def test_gate_zeroes_pages_that_fail_to_render_and_checklist_scores_the_rest(tmp
     assert empty.gate == 0 and empty.failures == ["no_html"]
 
 
+def test_an_added_claim_lowers_the_whole_reward(tmp_path):
+    claim = GOOD.replace("</body>", "<p style='font-size:24px'>Truvada works 99%</p></body>")
+    with RewardScorer(config(), tmp_path, workers=0) as scorer:
+        result = scorer.score([PROMPT], [claim], tmp_path / "b")[0]
+    assert result.gate == 1 and result.checklist > 0.8 and result.reward == 0.0
+
+
 def test_visual_rank_is_mixed_in_within_each_group(tmp_path):
     judge = VisualJudge(FakeJudge())
     with RewardScorer(config(w_visual=0.5), tmp_path, judge=judge, workers=0) as scorer:
