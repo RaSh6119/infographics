@@ -22,9 +22,11 @@ from infographics.training.data import grpo_rows, sft_rows  # noqa: E402
 
 
 def count(tokenizer, messages: list[dict], generation_prompt: bool) -> int:
-    ids = tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=generation_prompt,
-                                        enable_thinking=False)
-    return len(ids)
+    # Render to text, then count: apply_chat_template(tokenize=True) returns a dict in newer
+    # transformers, so its len() would be the number of keys.
+    text = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=generation_prompt,
+                                         enable_thinking=False)
+    return len(tokenizer(text, add_special_tokens=False)["input_ids"])
 
 
 def main() -> None:
