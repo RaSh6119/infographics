@@ -14,8 +14,8 @@ max_steps: 75            # about two passes over the 300 prompts
 prompts_per_step: 8
 pages_per_prompt: 6      # the group the judge ranks
 batch_size: 2            # pages per backward pass; lower it if GPU 0 runs out of memory
-max_completion: 6144     # tokens per page; check with scripts/measure_tokens.py
-max_model_length: 10240  # prompt + page
+max_completion: 9216     # tokens per page; the longest gold answer is 8689 (scripts/measure_tokens.py)
+max_model_length: 12288  # prompt (at most 2834) + page
 vllm_memory: 0.35        # share of GPU 0 for generation
 temperature: 1.0
 kl_beta: 0.0             # raise it if pages drift from the SFT model

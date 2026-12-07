@@ -1,4 +1,4 @@
-# SFT warm-up (plan Phase 2): LoRA on the 12 gold pages. Used by scripts/train_sft.py.
+# SFT warm-up (plan Phase 2): LoRA on the 15 train gold pages. Used by scripts/train_sft.py.
 model: configs/models/qwen3_5_9b.yaml   # base model id and pinned checkpoint
 train: data/training/sft_train.jsonl    # built by scripts/make_sft_set.py
 
@@ -10,5 +10,5 @@ lora:
 learning_rate: 1.0e-4
 epochs: 3
 batch_size: 1
-grad_accum: 4        # 12 examples -> 3 updates per epoch
-max_length: 8192     # tokens per example; check with scripts/measure_tokens.py
+grad_accum: 4        # 15 examples -> 4 updates per epoch
+max_length: 12288    # tokens per example; longest is 11306 (scripts/measure_tokens.py, Qwen3.5-9B)
