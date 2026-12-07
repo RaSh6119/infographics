@@ -3,7 +3,8 @@
 Every check reads only what a reader can see (rewards/page_text.py), so text that is hidden,
 covered, clipped or overlapping doesn't count.
 
-    required_text   share of required phrases whose words all appear in readable text of 14 px or more
+    required_text   share of required phrases whose words all appear in readable text: 14 px or
+                    more, not too faint
     layout          share of text (by area) that is drawn, inside the page, not overlapping
     style           mean of: Arial share, palette share of coloured pixels, page height in range
     supported       1 minus a penalty per word, number, drug name or symbol the prompt didn't give
@@ -34,6 +35,7 @@ from .page_text import PageText, TextItem, symbol_texts, words_of
 MIN_FONT_PX = 14       # required text smaller than this doesn't count
 MIN_INK_RATIO = 0.6    # share of a text's glyph pixels that must actually be drawn
 MIN_IN_PAGE = 0.95     # share of a text's box that must be inside the page and unclipped
+MIN_CONTRAST = 2.5     # required text only; below the WCAG 3:1 for large text, so the gold pages' green AM/PM (2.8:1) passes
 # Unsupported content
 WORD_PENALTY = 0.25   # per word that isn't in the prompt
 FACT_PENALTY = 0.5    # per number, drug name or symbol (such as "\u2265") that isn't in the prompt
@@ -69,6 +71,11 @@ def _readable(item: TextItem) -> bool:
     return _drawn(item) and item.in_page >= MIN_IN_PAGE and not item.overlaps
 
 
+def _legible_label(item: TextItem) -> bool:
+    """Stricter, for required text only: lettering inside pictures may be small or faint."""
+    return _readable(item) and item.font_px >= MIN_FONT_PX and item.contrast >= MIN_CONTRAST
+
+
 def _page_words(items: list[TextItem], vocab: set[str]) -> list[str]:
     """The words of the text items, joining a word split over two items ("deo-" + "dorant") when
     the joined word is in vocab."""
@@ -88,7 +95,7 @@ def _vocab(prompt: Prompt) -> set[str]:
 
 
 def score_required_text(prompt: Prompt, page: PageText) -> tuple[float, list[str]]:
-    available = Counter(_page_words([i for i in page.items if _readable(i) and i.font_px >= MIN_FONT_PX], _vocab(prompt)))
+    available = Counter(_page_words([i for i in page.items if _legible_label(i)], _vocab(prompt)))
     missing = [phrase for phrase in prompt.required_text if Counter(words_of(phrase)) - available]
     return 1 - len(missing) / len(prompt.required_text), missing
 

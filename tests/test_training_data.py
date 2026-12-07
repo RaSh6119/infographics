@@ -36,7 +36,7 @@ def test_test_records_are_refused(tmp_path):
 @pytest.mark.skipif(not SFT_TRAIN.exists(), reason="built by scripts/make_sft_set.py (gitignored)")
 def test_sft_rows_are_system_user_assistant():
     rows = sft_rows(SFT_TRAIN)
-    assert len(rows) == 12
+    assert len(rows) == 15
     assert [m["role"] for m in rows[0]["messages"]] == ["system", "user", "assistant"]
 
 

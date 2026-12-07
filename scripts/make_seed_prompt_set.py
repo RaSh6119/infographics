@@ -4,7 +4,8 @@
 
 Writes data/prompts/seed_{train,val}.jsonl: each seed's own prompt plus variants (configs/
 seed_prompt_space.yaml). Val prompts come only from the held-out seeds, so no val prompt shares a
-page with training. The test set is the worksheet (scripts/make_prompt_set.py).
+page with training. The test set is the worksheet (scripts/make_prompt_set.py); "test" seeds are
+skipped.
 """
 
 from __future__ import annotations
@@ -35,6 +36,8 @@ def main() -> None:
     by_split: dict[str, list[dict]] = {"train": [], "val": []}
     for seed in load_seeds(args.seeds):
         split = SPLIT_NAMES[seed["split"]]
+        if split == "test":
+            continue
         rng = random.Random(f"{args.seed}:{seed['id']}")  # one stream per seed: adding a seed changes no other
         records = expand_seed(seed, space, space["per_seed"][split], rng)
         if len(records) < space["per_seed"][split]:

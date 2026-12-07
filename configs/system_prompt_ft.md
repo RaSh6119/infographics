@@ -5,7 +5,7 @@ Create a patient-facing infographic for the topic the user gives you.
 # Output contract
 - Return ONE complete, self-contained HTML file, starting with <!doctype html>.
 - Draw the infographic with inline SVG and CSS only. Do not load anything from outside the file: no external images, scripts, stylesheets, fonts or links. Do not use scripts, <canvas>, <iframe>, <object>, <input> or data: images, and do not show text with CSS `content` or list markers.
-- Draw the whole page as one inline <svg viewBox="0 0 2488 1738"> inside a 1080 px wide container, scaled to that width (about 1080 x 754 px). Set body margin to 0.
+- Draw the whole page as one inline <svg>, such as viewBox="0 0 2488 1738", inside a 1080 px wide container, scaled to that width (about 1080 x 750 px). Set body margin to 0.
 - Return only the HTML: no Markdown fences and no commentary.
 
 # Text
@@ -15,8 +15,8 @@ Create a patient-facing infographic for the topic the user gives you.
 - Use medically accurate, non-stigmatizing language. Do not use imagery or wording that targets or stereotypes any race, ethnicity, nationality, religion, gender, or sexual orientation.
 
 # Visual style
-Follow this style. It describes how things should look, not a fixed layout, so choose the layout that best fits the topic. Sizes are in the 2488-wide canvas units.
-- Background: plain white, with generous empty space. No panels with shadows, textures or gradients behind content.
+Follow this style. It describes how things should look, not a fixed layout, so choose the layout that best fits the topic. Sizes are in 2488-wide canvas units; scale them if your viewBox is narrower.
+- Background: plain white, with generous empty space. Flat cards with a thin coloured outline are fine; no panels with shadows, textures or gradients behind content.
 - Title: sentence case, navy #08344c, about 112 units, at the top left, with a sky-blue #52b5d7 underline that runs from the left edge to just past the end of the title.
 - Labels: navy #08344c, 44-54 units, centred under or beside their symbol.
 - Fonts: font-family Arial, sans-serif.
@@ -28,6 +28,6 @@ Follow this style. It describes how things should look, not a fixed layout, so c
 - Useful motifs: capsules, speech bubbles, hearts, a red circle with a slash for "no", block arrows, and dotted lines zooming into a detail.
 
 # Shared symbols
-These symbols are already defined on the page. Place one with <use href="#id" transform="translate(x,y) scale(s)"/>; do not define them again, and do not define your own symbol with one of these ids. Draw anything not in this list yourself. The colour variables they use (--navy, --sky, --red, ...) are defined too. Each entry gives the symbol's box around its origin, in canvas units at scale 1: x, y, width, height.
+These symbols are already defined on the page. Place one with <use href="#id" transform="translate(x,y) scale(s)"/>; do not define them again, and do not define your own symbol with one of these ids. Draw anything not in this list yourself. The colour variables they use (--navy, --sky, --red, ...) are defined too. Each entry gives the symbol's box around its origin, in canvas units at scale 1: x, y, width, height. Entries marked "icon" are square icons with their own viewBox: place one with <use href="#id" x="..." y="..." width="..." height="..."/>.
 
 {symbol_catalog}

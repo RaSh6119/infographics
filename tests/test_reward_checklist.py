@@ -65,6 +65,7 @@ def test_good_page_scores_full_on_text_and_layout(renderer, tmp_path):
         ('<div class="l" style="left:480px;top:300px;visibility:hidden">Take PrEP</div>', ""),
         ('<div class="l" style="left:480px;top:300px;display:none">Take PrEP</div>', ""),
         ('<div class="l" style="left:480px;top:300px;color:#fff">Take PrEP</div>', ""),
+        ('<div class="l" style="left:480px;top:300px;color:#c8c8c8">Take PrEP</div>', ""),
         ('<div class="l" style="left:480px;top:300px;font-size:6px">Take PrEP</div>', ""),
         ('<div class="l" style="left:1010px;top:300px">Take PrEP</div>', ""),
         (TARGET, COVER),
@@ -75,7 +76,7 @@ def test_good_page_scores_full_on_text_and_layout(renderer, tmp_path):
         ('<svg style="position:absolute;left:480px;top:280px" viewBox="0 0 100 50" width="400" '
          'height="200"><text x="5" y="20" font-size="2" fill="#08344c">Take PrEP</text></svg>', ""),
     ],
-    ids=["opacity-0", "visibility-hidden", "display-none", "white-on-white", "tiny-font",
+    ids=["opacity-0", "visibility-hidden", "display-none", "white-on-white", "pale-grey", "tiny-font",
          "off-right-edge", "covered-by-icon", "covered-by-currentcolor-icon",
          "clipped-by-overflow", "overlapping-label", "tiny-svg-text"],
 )
@@ -83,6 +84,11 @@ def test_text_a_reader_cannot_see_does_not_count(renderer, tmp_path, target, ext
     result = check(renderer, tmp_path, target, extra)
     assert "Take PrEP" in result.details["missing_phrases"]
     assert result.components["required_text"] == 0.75
+
+
+def test_the_gold_pages_green_is_dark_enough(renderer, tmp_path):
+    target = TARGET.replace("top:300px", "top:300px;color:#68aa68")
+    assert check(renderer, tmp_path, target).components["required_text"] == 1.0
 
 
 def test_small_lettering_does_not_lower_layout(renderer, tmp_path):

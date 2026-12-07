@@ -22,6 +22,9 @@ def symbol_catalog_text(catalog: list[dict] | None = None) -> str:
     for entry in catalog if catalog is not None else load_catalog():
         if entry["internal"]:
             continue
+        if "viewBox" in entry:  # a <symbol> icon: placed with x, y, width, height
+            lines.append(f"- {entry['id']}: {entry['description']} (icon, viewBox {entry['viewBox']})")
+            continue
         b = entry["bbox"]
         lines.append(f"- {entry['id']}: {entry['description']} "
                      f"(box {b['x']}, {b['y']}, {b['width']}, {b['height']})")

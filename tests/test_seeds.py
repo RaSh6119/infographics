@@ -60,7 +60,7 @@ def test_repo_seeds_all_convert():
     records = [seed_to_record(s) for s in load_seeds()]
     for record in records:
         _parse_line(json.dumps(record), record["id"])
-    assert {r["split"] for r in records} == {"train", "val"}
+    assert {r["split"] for r in records} == {"train", "val", "test"}
 
 
 def test_normalize_removes_web_fonts_page_code_and_sets_width():

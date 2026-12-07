@@ -62,6 +62,7 @@ class TextItem:
     area: float
     in_page: float  # share of the text's box area inside the page and unclipped, 0-1
     ink_ratio: float | None  # share of glyph pixels actually drawn; None if no glyph pixels
+    contrast: float  # WCAG contrast of the drawn text with what is behind it
     overlaps: bool = False  # overlaps another piece of text
 
 
@@ -145,17 +146,26 @@ def _pixel_box(rect, shape) -> tuple[int, int, int, int] | None:
     return (x0, y0, x1, y1) if x1 > x0 and y1 > y0 else None
 
 
-def _ink_ratio(rects, glyphs, drawn) -> float | None:
-    glyph_total = drawn_total = 0
-    for rect in rects:
-        box = _pixel_box(rect, glyphs.shape)
-        if box is None:
-            continue
-        x0, y0, x1, y1 = box
-        g = glyphs[y0:y1, x0:x1]
-        glyph_total += int(g.sum())
-        drawn_total += int((drawn[y0:y1, x0:x1] & g).sum())
-    return drawn_total / glyph_total if glyph_total else None
+def _luminance(rgb: np.ndarray) -> float:
+    c = rgb / 255.0
+    return float(np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4) @ [0.2126, 0.7152, 0.0722])
+
+
+def _ink_and_contrast(rects, a, b, glyphs, drawn) -> tuple[float | None, float]:
+    """The share of glyph pixels drawn, and the WCAG contrast of the drawn text: the strongest
+    quarter of its pixels (the cores, not smoothed edges) against what is behind it."""
+    boxes = [box for rect in rects if (box := _pixel_box(rect, glyphs.shape))]
+    glyph = [glyphs[y0:y1, x0:x1] for x0, y0, x1, y1 in boxes]
+    ink = [g & drawn[y0:y1, x0:x1] for g, (x0, y0, x1, y1) in zip(glyph, boxes)]
+    total, inked = sum(int(g.sum()) for g in glyph), sum(int(i.sum()) for i in ink)
+    if not inked:
+        return (0.0 if total else None), 1.0
+    text = np.concatenate([a[y0:y1, x0:x1][i] for i, (x0, y0, x1, y1) in zip(ink, boxes)])
+    behind = np.median(np.concatenate([b[y0:y1, x0:x1][i] for i, (x0, y0, x1, y1) in zip(ink, boxes)]), axis=0)
+    distance = np.abs(text - behind).sum(axis=1)
+    colour = np.median(text[distance >= np.quantile(distance, 0.75)], axis=0)
+    dark, light = sorted((_luminance(colour), _luminance(behind)))
+    return inked / total, (light + 0.05) / (dark + 0.05)
 
 
 def _mark_overlaps(raw_items: list[dict], items: list[TextItem]) -> None:
@@ -180,17 +190,20 @@ def analyze_page(inspection: dict, page_png: str | Path) -> PageText:
     page_box = (0.0, 0.0, float(PAGE_WIDTH), float(a.shape[0]))
 
     raw_items = inspection["text_items"]
-    items = [
-        TextItem(
-            text=raw["text"],
-            words=words_of(raw["text"]),
-            font_px=float(raw["font_px"]),
-            font_family=raw["font_family"],
-            area=sum(_area(r) for r in raw["rects"]),
-            in_page=_visible_fraction(raw["rects"], raw["clips"], page_box),
-            ink_ratio=_ink_ratio(raw["rects"], glyphs, drawn),
+    items = []
+    for raw in raw_items:
+        ink_ratio, contrast = _ink_and_contrast(raw["rects"], a, b, glyphs, drawn)
+        items.append(
+            TextItem(
+                text=raw["text"],
+                words=words_of(raw["text"]),
+                font_px=float(raw["font_px"]),
+                font_family=raw["font_family"],
+                area=sum(_area(r) for r in raw["rects"]),
+                in_page=_visible_fraction(raw["rects"], raw["clips"], page_box),
+                ink_ratio=ink_ratio,
+                contrast=contrast,
+            )
         )
-        for raw in raw_items
-    ]
     _mark_overlaps(raw_items, items)
     return PageText(items=items, width=int(a.shape[1]), height=int(a.shape[0]))

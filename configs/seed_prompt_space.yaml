@@ -9,7 +9,8 @@
 version: 1
 
 # A variant's audience is the seed's own or one of these. "public" is for seeds written for the
-# general public (12 "Who has HIV?"); "treatment" for the rest.
+# general public (12 "Who has HIV?"); "prevention" for seeds that say so (audience_group, 17-19);
+# "treatment" for the rest.
 audiences:
   treatment:
     - "people living with HIV"
@@ -21,6 +22,12 @@ audiences:
     - "the general public"
     - "families and friends of people living with HIV"
     - "young adults"
+    - "community members"
+  prevention:
+    - "patients"
+    - "patients new to PrEP"
+    - "young adults"
+    - "patients and their partners"
     - "community members"
 
 # Same notes as configs/prompt_space.yaml, minus the PrEP-shot one about needles.
@@ -39,7 +46,7 @@ drop_share:
   layout: 0.3
   pictures: 0.3
 
-# Prompts per seed, the seed's own prompt included.
+# Prompts per seed, the seed's own prompt included: 15 train seeds x 20 = 300.
 per_seed:
-  train: 25
+  train: 20
   val: 6

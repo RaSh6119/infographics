@@ -3,14 +3,15 @@
 data/infographics_html/ holds the gold pages (NN_name.html) and seeds.jsonl, one record per page
 describing what it shows:
 
-    {"id": "02", "source_file": "02_....html", "split": "train" | "heldout",
+    {"id": "02", "source_file": "02_....html", "split": "train" | "heldout" | "test",
      "prompt": {"title", "topic", "audience", "key_message", "items": [{"label", "depicts"}],
                 "structure", "call_to_action", "cultural_notes", "allowed_icons", "page_code", ...},
      "review_notes": "..."}
 
 seeds.jsonl is kept as written; this module adapts it:
 
-- "heldout" becomes the "val" split. The worksheet prompt set is the test split.
+- "heldout" becomes the "val" split. The worksheet prompt set is the test split; "test" seeds
+  (approved pages on worksheet topics) are reference pages for it, never used in training.
 - An item label is what the page means, not always text drawn on it. seed_labels() turns labels
   into the phrases the page must show: "(start)" is a picture and is dropped; "Mild: Dizziness"
   is two labels; "Monday … Sunday" is the seven days; "AM / PM" and "0, 200, ..., 1,000" are
@@ -31,7 +32,7 @@ from pathlib import Path
 
 SEED_DIR = Path(__file__).resolve().parents[3] / "data" / "infographics_html"
 SEEDS_PATH = SEED_DIR / "seeds.jsonl"
-SPLIT_NAMES = {"train": "train", "heldout": "val", "val": "val"}
+SPLIT_NAMES = {"train": "train", "heldout": "val", "val": "val", "test": "test"}
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 PAGE_WIDTH_PX = 1080
 
@@ -173,7 +174,7 @@ def seed_variant(seed: dict, space: dict, rng) -> tuple[dict, tuple[str, ...], d
     are never changed, so a variant states nothing the clinician-approved page doesn't."""
     p = seed["prompt"]
     changes: dict = {}
-    kind_of_audience = "public" if "general public" in p["audience"] else "treatment"
+    kind_of_audience = p.get("audience_group") or ("public" if "general public" in p["audience"] else "treatment")
     audience = rng.choice([p["audience"], *space["audiences"][kind_of_audience]])
     if audience != p["audience"]:
         changes["audience"] = audience

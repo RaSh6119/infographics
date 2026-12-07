@@ -274,6 +274,96 @@
     "width": 266,
     "height": 147
    }
+  },
+  {
+   "id": "ic-condom",
+   "description": "blue condom wrapper",
+   "internal": false,
+   "viewBox": "0 0 160 160"
+  },
+  {
+   "id": "ic-needle",
+   "description": "syringe in a red 'no' sign above two people (not sharing needles)",
+   "internal": false,
+   "viewBox": "0 0 160 160"
+  },
+  {
+   "id": "ic-prep",
+   "description": "green shield with a capsule and a syringe (PrEP)",
+   "internal": false,
+   "viewBox": "0 0 160 160"
+  },
+  {
+   "id": "ic-pep",
+   "description": "stopwatch marked 72h with a capsule (PEP)",
+   "internal": false,
+   "viewBox": "0 0 160 160"
+  },
+  {
+   "id": "ic-testing",
+   "description": "calendar with a green check and a blood test tube (regular testing)",
+   "internal": false,
+   "viewBox": "0 0 160 160"
+  },
+  {
+   "id": "ic-tasp",
+   "description": "medicine bottle with a capsule and a green U=U badge",
+   "internal": false,
+   "viewBox": "0 0 160 160"
+  },
+  {
+   "id": "i-expo",
+   "description": "two people with a heart, a syringe and a red alert sign (possible exposure)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-start",
+   "description": "stopwatch with a capsule (start as soon as possible)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-d28",
+   "description": "calendar showing 28 with a green check",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-assess",
+   "description": "clipboard checklist with a magnifying glass",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-reduce",
+   "description": "patient and clinician with a speech bubble holding a green down arrow",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-status",
+   "description": "blood test tube and lab report with a green check",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-methods",
+   "description": "condom, syringe and capsule (prevention methods)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-ask",
+   "description": "patient and clinician with a speech bubble holding a question mark",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-plan",
+   "description": "checklist with green checks and an upward arrow",
+   "internal": false,
+   "viewBox": "0 0 120 120"
   }
  ]
 }
