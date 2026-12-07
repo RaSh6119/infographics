@@ -119,3 +119,13 @@ def test_sft_example_uses_the_ft_prompt_and_a_stripped_answer():
     example = sft_example(load_seeds()[1], system)
     answer = example["messages"][2]["content"]
     assert answer.startswith("<!DOCTYPE html>") and 'id="hero"' not in answer and "googleapis" not in answer
+
+
+def test_records_carry_the_approved_text_even_when_pictures_are_left_out():
+    if not SEEDS_PATH.exists():
+        pytest.skip("no seeds file")
+    seeds = {s["id"]: s for s in load_seeds()}
+    variant = seed_to_record(seeds["01"], "v", hide=("pictures",), variant={"left_out": ["pictures"]})
+    assert "Pictures:" not in variant["prompt"] and "07:30" in variant["meta"]["approved_text"]
+    own = seed_to_record(seeds["17"])
+    assert own["prompt"] == seeds["17"]["prompt"]["target_topic"] and "U=U" in own["meta"]["approved_text"]

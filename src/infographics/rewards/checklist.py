@@ -7,7 +7,8 @@ covered, clipped or overlapping doesn't count.
                     more, not too faint
     layout          share of text (by area) that is drawn, inside the page, not overlapping
     style           mean of: Arial share, palette share of coloured pixels, page height in range
-    supported       1 minus a penalty per word, number, drug name or symbol the prompt didn't give
+    supported       1 minus a penalty per word, number, drug name or symbol the prompt (or the
+                    approved page it comes from) didn't give
 
     checklist = 0.5 * required_text + 0.5 * layout * style
 
@@ -90,8 +91,14 @@ def _page_words(items: list[TextItem], vocab: set[str]) -> list[str]:
     return words
 
 
+def _source(prompt: Prompt) -> str:
+    """The prompt, plus the full description of the approved page it was made from (seed prompts
+    carry it in meta), so a prompt that leaves the pictures out doesn't penalise what the page shows."""
+    return prompt.prompt + "\n" + prompt.meta.get("approved_text", "")
+
+
 def _vocab(prompt: Prompt) -> set[str]:
-    return set(words_of(prompt.prompt)) | {w for phrase in prompt.required_text for w in words_of(phrase)}
+    return set(words_of(_source(prompt))) | {w for phrase in prompt.required_text for w in words_of(phrase)}
 
 
 def score_required_text(prompt: Prompt, page: PageText) -> tuple[float, list[str]]:
@@ -103,7 +110,8 @@ def score_required_text(prompt: Prompt, page: PageText) -> tuple[float, list[str
 def score_supported(prompt: Prompt, page: PageText, html: str) -> tuple[float, dict[str, list[str]]]:
     drawn = [item for item in page.items if _drawn(item)]
     vocab = _vocab(prompt)
-    given_numbers = set(_NUMBER.findall(prompt.prompt))
+    source = _source(prompt)
+    given_numbers = set(_NUMBER.findall(source))
     texts = symbol_texts(html)  # drawn through <use>, so not among the page's text items
     all_words = _page_words(drawn, vocab) + [w for text in texts for w in words_of(text)]
     words = [w for w in all_words if w not in vocab]
@@ -115,7 +123,7 @@ def score_supported(prompt: Prompt, page: PageText, html: str) -> tuple[float, d
             if number not in given_numbers and not badge:
                 facts.append(number)
         facts += [c for c in unicodedata.normalize("NFKC", text)
-                  if unicodedata.category(c) == "Sm" and c not in SAFE_SYMBOLS and c not in prompt.prompt]
+                  if unicodedata.category(c) == "Sm" and c not in SAFE_SYMBOLS and c not in source]
     score = max(0.0, 1 - WORD_PENALTY * len(words) - FACT_PENALTY * len(facts))
     if "\u2260" in facts:  # reverses the meaning of the claim it's in
         score = 0.0

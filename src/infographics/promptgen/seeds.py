@@ -17,6 +17,8 @@ seeds.jsonl is kept as written; this module adapts it:
   is two labels; "Monday … Sunday" is the seven days; "AM / PM" and "0, 200, ..., 1,000" are
   several labels; a trailing "(...)" is a note, not text.
 - call_to_action is guidance in the prompt, not a required label (04's is a sentence).
+- target_topic (17-22) is the exact prompt that produced the page; it is the seed's own prompt.
+  Variants are still built from the fields above.
 - allowed_icons name SVG symbols inside the gold pages, not setup 3 icon ids, so they go in meta;
   Prompt.allowed_icons would make the reward try to inline them.
 
@@ -150,10 +152,14 @@ def seed_to_record(seed: dict, record_id: str | None = None, hide: tuple[str, ..
     }
     if variant is not None:
         meta["variant"] = variant
+    # What the clinician-approved page may show: its full description, and its exact prompt. The
+    # reward accepts these words even when this prompt leaves the pictures out.
+    meta["approved_text"] = "\n".join(filter(None, [seed_prompt_text(seed, labels), p.get("target_topic")]))
     return {
         "id": record_id or f"seed_{seed['id']}",
         "type": seed_type(seed),
-        "prompt": seed_prompt_text(seed, labels, hide),
+        "prompt": p["target_topic"] if p.get("target_topic") and variant is None and not hide
+                  else seed_prompt_text(seed, labels, hide),
         "required_text": required,
         "audience": p["audience"],
         "cultural_notes": list(p.get("cultural_notes", [])),
