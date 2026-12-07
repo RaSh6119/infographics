@@ -32,10 +32,11 @@ Prefer the infographic that better meets these criteria, in this order:
    empty space, a clear reading order that fits the request (steps, timeline, comparison, list).
 2. Meaningful symbols: pictograms clearly depict what their labels say; no generic shapes that
    depict nothing, no decoration that competes with the content.
-3. House style: plain white background; bold navy title at top left with a sky-blue underline;
-   flat pictograms with solid fills (no gradients, 3D or photos); faceless grey people with round
-   heads; red for warnings and "no" signs, blue for arrows and timelines, slate blue for pills,
-   green for positive outcomes; everything else grey or navy.
+3. House style: plain white background (flat tiles or bands with a coloured outline are fine);
+   bold navy title at top left with a sky-blue underline; flat pictograms with solid fills (no
+   gradients, shadows, 3D or photos); faceless grey people with round heads; red for warnings and
+   "no" signs, blue for arrows and timelines, slate blue for pills, green for positive outcomes;
+   a small, consistent palette.
 4. Appropriateness: respectful and non-stigmatizing; no imagery or wording that targets or
    stereotypes any race, ethnicity, nationality, religion, gender or sexual orientation; follows
    the design notes in the request."""
