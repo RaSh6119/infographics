@@ -1,0 +1,16 @@
+# SFT v2: as sft_lora.yaml, plus a short-prompt copy of each train page (no main message or
+# pictures, like the test prompts; scripts/make_sft_set.py --short-copies) and 6 epochs. v1 was still
+# improving at epoch 3 and failed on label-heavy val pages. Used by scripts/train_sft.py.
+model: configs/models/qwen3_5_9b.yaml   # base model id and pinned checkpoint
+train: data/training/sft_train_short.jsonl   # built by scripts/make_sft_set.py --short-copies
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+
+learning_rate: 1.0e-4
+epochs: 6
+batch_size: 1
+grad_accum: 4        # 30 examples -> 8 updates per epoch, 48 in all
+max_length: 12288    # tokens per example; longest is 11306 (scripts/measure_tokens.py, Qwen3.5-9B)

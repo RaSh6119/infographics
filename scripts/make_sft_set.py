@@ -1,10 +1,15 @@
 """Write the SFT warm-up set from the gold pages (see src/infographics/promptgen/sft.py).
 
     python scripts/make_sft_set.py
+    python scripts/make_sft_set.py --short-copies   # also a short-prompt copy of each train page
 
 Writes data/training/sft_{train,val}.jsonl (gitignored), one chat per line in the messages format
 TRL's SFTTrainer reads: {"id", "split", "messages": [system, user, assistant]}. Every answer is
 rendered once, with the symbol library injected, and must pass the render gate.
+
+--short-copies adds, for each train page, a copy whose prompt leaves out the main message and the
+pictures (like the worksheet test prompts), with the same answer. Train rows then go to
+sft_train_short.jsonl (configs/training/sft_lora_v2.yaml); sft_val.jsonl is unchanged.
 """
 
 from __future__ import annotations
@@ -29,10 +34,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--seeds", default=SEEDS_PATH, type=Path)
     parser.add_argument("--out-dir", default=ROOT / "data" / "training", type=Path)
+    parser.add_argument("--short-copies", action="store_true", help="add a short-prompt copy of each train page")
     args = parser.parse_args()
 
     system = ft_system_prompt()
-    examples = [sft_example(seed, system, args.seeds.parent) for seed in load_seeds(args.seeds)]
+    seeds = load_seeds(args.seeds)
+    examples = [sft_example(seed, system, args.seeds.parent) for seed in seeds]
+    if args.short_copies:
+        examples += [sft_example(seed, system, args.seeds.parent, short=True)
+                     for seed in seeds if seed["split"] == "train"]
     scratch = args.out_dir / "sft_check"
     scratch.mkdir(parents=True, exist_ok=True)
     with Renderer() as renderer:
@@ -45,7 +55,8 @@ def main() -> None:
     print(f"system prompt: {len(system)} chars (~{len(system) / CHARS_PER_TOKEN:.0f} tokens)")
     for split in ("train", "val"):
         rows = [e for e in examples if e["split"] == split]
-        path = args.out_dir / f"sft_{split}.jsonl"
+        name = "train_short" if split == "train" and args.short_copies else split
+        path = args.out_dir / f"sft_{name}.jsonl"
         path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
         answers = [len(r["messages"][2]["content"]) for r in rows]
         print(f"{path.relative_to(ROOT)}: {len(rows)} examples; answer length {min(answers)}-{max(answers)} "

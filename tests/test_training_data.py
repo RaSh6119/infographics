@@ -59,3 +59,15 @@ def test_saved_checkpoints_get_a_model_config_run_setup_can_load(tmp_path):
     command = write_model_configs(tmp_path, "run", base, "base", 16)
     assert load_model_config(tmp_path / "checkpoint-12" / "model.yaml")["model"] == "run-checkpoint-12"
     assert command.index("checkpoint-3=") < command.index("checkpoint-12=")
+
+
+def test_short_sft_copy_leaves_out_message_and_pictures_with_the_same_answer():
+    from infographics.promptgen.seeds import load_seeds
+    from infographics.promptgen.sft import sft_example
+
+    seed = next(s for s in load_seeds() if s["id"] == "01")
+    full, short = sft_example(seed, "system"), sft_example(seed, "system", short=True)
+    assert "Pictures:" in full["messages"][1]["content"]
+    assert "Pictures:" not in short["messages"][1]["content"] and "Main message" not in short["messages"][1]["content"]
+    assert "- Set an alarm" in short["messages"][1]["content"]
+    assert short["messages"][2] == full["messages"][2] and short["id"] == "seed_01_short"

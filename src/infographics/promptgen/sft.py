@@ -38,8 +38,11 @@ def ft_system_prompt(path: Path = FT_SYSTEM_PROMPT) -> str:
     return template.replace("{symbol_catalog}", symbol_catalog_text())
 
 
-def sft_example(seed: dict, system_prompt: str, directory: Path | None = None) -> dict:
-    record = seed_to_record(seed)
+def sft_example(seed: dict, system_prompt: str, directory: Path | None = None, short: bool = False) -> dict:
+    """short: the prompt leaves out the main message and the pictures, like the worksheet test
+    prompts; the answer is the same gold page."""
+    record = seed_to_record(seed, f"seed_{seed['id']}_short", hide=("message", "pictures")) if short \
+        else seed_to_record(seed)
     html = gold_html(seed, directory) if directory else gold_html(seed)
     return {
         "id": record["id"],
