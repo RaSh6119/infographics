@@ -18,6 +18,8 @@ seeds.jsonl is kept as written; this module adapts it:
   several labels; a trailing "(...)" is a note, not text.
 - call_to_action is guidance in the prompt, not a required label (04's is a sentence).
 - target_topic (17-22) is the exact prompt that produced the page; it is the seed's own prompt.
+- variant_of / sft_only: a Claude-generated layout variant of another seed's page (variants/), with
+  its own layout line. Used for SFT only, so GRPO prompts don't count the topic several times.
   Variants are still built from the fields above.
 - allowed_icons name SVG symbols inside the gold pages, not setup 3 icon ids, so they go in meta;
   Prompt.allowed_icons would make the reward try to inline them.

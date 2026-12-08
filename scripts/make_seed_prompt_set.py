@@ -36,7 +36,7 @@ def main() -> None:
     by_split: dict[str, list[dict]] = {"train": [], "val": []}
     for seed in load_seeds(args.seeds):
         split = SPLIT_NAMES[seed["split"]]
-        if split == "test":
+        if split == "test" or seed.get("sft_only"):  # sft_only: layout variants of a seed's page
             continue
         rng = random.Random(f"{args.seed}:{seed['id']}")  # one stream per seed: adding a seed changes no other
         records = expand_seed(seed, space, space["per_seed"][split], rng)

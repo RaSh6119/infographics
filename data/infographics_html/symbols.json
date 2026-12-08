@@ -364,6 +364,42 @@
    "description": "checklist with green checks and an upward arrow",
    "internal": false,
    "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-take",
+   "description": "the PrEP symbol: light-green shield holding a capsule and a syringe",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-condom",
+   "description": "blue condom in its wrapper",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-needle",
+   "description": "syringe in a red 'no' sign above two people (not sharing needles)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-pep72",
+   "description": "stopwatch marked 72h with a capsule (PEP)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-testing",
+   "description": "calendar with a green check and a blood test tube (regular testing)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-tasp",
+   "description": "medicine bottle with a capsule and a green U=U badge (treatment as prevention)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
   }
  ]
 }

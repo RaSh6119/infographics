@@ -7,6 +7,11 @@
 Saves the adapter after every epoch in checkpoints/sft/<run>/checkpoint-<step>/, each with a
 model.yaml for scripts/run_setup.py (served by vLLM with --enable-lora). Pick the best epoch by
 scoring seed_val with scripts/score_reward.py, not by training loss.
+
+Optional config keys:
+    thinking: true   train with Qwen's think block on (for answers with a plan, make_sft_set.py
+                     --plans); the written model.yaml then asks for thinking at generation too
+    kl_beta: 0.1     add beta x KL(fine-tuned || base) on the answer tokens (training/kl_sft.py)
 """
 
 from __future__ import annotations
@@ -43,13 +48,28 @@ def main() -> None:
     run_name = args.run_name or args.config.stem
     out_dir = ROOT / "checkpoints" / "sft" / run_name
 
-    # Prompt (system + user) and completion (the gold HTML): TRL trains on the completion only.
+    if config.get("thinking"):  # think block on, in training and in the served model.yaml
+        extra = dict(model_config.get("extra_body", {}))
+        extra["chat_template_kwargs"] = {**extra.get("chat_template_kwargs", {}), "enable_thinking": True}
+        model_config = {**model_config, "extra_body": extra}
+
+    # Prompt (system + user) and completion (the gold HTML, with any plan as reasoning_content):
+    # TRL trains on the completion only.
     rows = [{"prompt": r["messages"][:2], "completion": r["messages"][2:]} for r in sft_rows(ROOT / config["train"])]
+    planned = sum("reasoning_content" in r["completion"][0] for r in rows)
+    if planned and not config.get("thinking"):
+        sys.exit(f"{planned} answers have a plan but the config doesn't set thinking: true")
     template_kwargs = model_config.get("extra_body", {}).get("chat_template_kwargs")  # e.g. thinking off
     if template_kwargs:
         rows = [{**row, "chat_template_kwargs": template_kwargs} for row in rows]
 
-    trainer = SFTTrainer(
+    trainer_class, extra_args = SFTTrainer, {}
+    if config.get("kl_beta"):
+        from infographics.training.kl_sft import KLSFTTrainer
+        trainer_class, extra_args = KLSFTTrainer, {"kl_beta": float(config["kl_beta"])}
+
+    trainer = trainer_class(
+        **extra_args,
         model=model_config["model"],
         train_dataset=Dataset.from_list(rows),
         peft_config=LoraConfig(r=config["lora"]["r"], lora_alpha=config["lora"]["alpha"],

@@ -49,3 +49,10 @@ symbols:
   i-methods:  "condom, syringe and capsule (prevention methods)"
   i-ask:      "patient and clinician with a speech bubble holding a question mark"
   i-plan:     "checklist with green checks and an upward arrow"
+  # Icons from the Claude-generated variants of 17-19
+  i-condom:   "blue condom in its wrapper"
+  i-needle:   "syringe in a red 'no' sign above two people (not sharing needles)"
+  i-take:     "the PrEP symbol: light-green shield holding a capsule and a syringe"
+  i-pep72:    "stopwatch marked 72h with a capsule (PEP)"
+  i-testing:  "calendar with a green check and a blood test tube (regular testing)"
+  i-tasp:     "medicine bottle with a capsule and a green U=U badge (treatment as prevention)"

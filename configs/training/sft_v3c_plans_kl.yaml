@@ -1,0 +1,18 @@
+# SFT v3c: as v3b, plus a KL penalty to the base model on the answer tokens
+# (src/infographics/training/kl_sft.py), so the model keeps more of its own way of drawing.
+# Try other strengths with a copy of this file (e.g. kl_beta 0.03 or 0.3).
+model: configs/models/qwen3_5_9b.yaml
+train: data/training/sft_train_short_plans.jsonl
+thinking: true
+kl_beta: 0.1         # loss = cross-entropy + kl_beta x KL(fine-tuned || base)
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+
+learning_rate: 1.0e-4
+epochs: 6
+batch_size: 1
+grad_accum: 4
+max_length: 13312

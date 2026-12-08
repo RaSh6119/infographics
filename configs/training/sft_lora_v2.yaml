@@ -1,4 +1,5 @@
-# SFT v2: as sft_lora.yaml, plus a short-prompt copy of each train page (no main message or
+# SFT v2 (trained 2026-12-08, before the layout variants were added; rebuilding the data now gives
+# 48 examples, see sft_v3a_html.yaml): as sft_lora.yaml, plus a short-prompt copy of each train page (no main message or
 # pictures, like the test prompts; scripts/make_sft_set.py --short-copies) and 6 epochs. v1 was still
 # improving at epoch 3 and failed on label-heavy val pages. Used by scripts/train_sft.py.
 model: configs/models/qwen3_5_9b.yaml   # base model id and pinned checkpoint

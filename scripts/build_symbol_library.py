@@ -3,8 +3,8 @@
     python scripts/build_symbol_library.py
 
 Checks that every gold page with the full block (02-16) defines the same symbols identically, then
-adds the catalog's <symbol> icons from the other training pages (17-19 define their own icons, with
-a viewBox). Test pages are skipped, so their icons stay out of the library. Writes
+adds the catalog's <symbol> icons from the other training pages (17-19 and their variants define
+their own icons, with a viewBox). Test pages are skipped, so their icons stay out of the library. Writes
 data/infographics_html/symbols.{svg,css,json}. symbols.json holds each symbol's bounding box
 (measured in Chromium) or, for a <symbol> icon, its viewBox, and its description from
 configs/symbol_catalog.yaml.
@@ -32,13 +32,12 @@ CATALOG = ROOT / "configs" / "symbol_catalog.yaml"
 
 
 def main() -> None:
-    test_files = {s["source_file"] for s in load_seeds() if s["split"] == "test"}
-    pages = [p for p in sorted(symbols.LIBRARY_DIR.glob("[0-9][0-9]_*.html")) if p.name not in test_files]
+    pages = [symbols.LIBRARY_DIR / s["source_file"] for s in load_seeds() if s["split"] != "test"]
     blocks, others = {}, []
     for page in pages:
         try:
             inner, root = symbols.extract_library(page.read_text(encoding="utf-8"))
-        except ValueError:  # no :root colour variables: a page with its own icons (17-19)
+        except ValueError:  # no :root colour variables: a page with its own icons (17-19, variants)
             others.append(page)
             continue
         elements = symbols.parse_defs(inner)

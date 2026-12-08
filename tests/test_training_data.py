@@ -71,3 +71,14 @@ def test_short_sft_copy_leaves_out_message_and_pictures_with_the_same_answer():
     assert "Pictures:" not in short["messages"][1]["content"] and "Main message" not in short["messages"][1]["content"]
     assert "- Set an alarm" in short["messages"][1]["content"]
     assert short["messages"][2] == full["messages"][2] and short["id"] == "seed_01_short"
+
+
+def test_a_plan_goes_in_the_answers_reasoning_content():
+    from infographics.promptgen.seeds import load_seeds
+    from infographics.promptgen.sft import sft_example
+
+    seed = next(s for s in load_seeds() if s["id"] == "01")
+    plain, planned = sft_example(seed, "system"), sft_example(seed, "system", plan="Canvas 2488 x 1738.")
+    assert "reasoning_content" not in plain["messages"][2]
+    assert planned["messages"][2]["reasoning_content"] == "Canvas 2488 x 1738."
+    assert planned["messages"][2]["content"] == plain["messages"][2]["content"]

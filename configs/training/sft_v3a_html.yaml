@@ -1,0 +1,16 @@
+# SFT v3a: the 15 train pages plus the 9 Claude-made layout variants of pages 17-19 (sft_only seeds),
+# each with a short-prompt copy: 48 examples, HTML answers only. The baseline for v3b and v3c.
+# Data: python scripts/make_sft_set.py --short-copies. Used by scripts/train_sft.py.
+model: configs/models/qwen3_5_9b.yaml   # base model id and pinned checkpoint
+train: data/training/sft_train_short.jsonl
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+
+learning_rate: 1.0e-4
+epochs: 6
+batch_size: 1
+grad_accum: 4        # 48 examples -> 12 updates per epoch, 72 in all
+max_length: 12288    # tokens per example; longest is 11306 (scripts/measure_tokens.py, Qwen3.5-9B)

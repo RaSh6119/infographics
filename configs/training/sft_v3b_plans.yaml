@@ -1,0 +1,17 @@
+# SFT v3b: as v3a, but each answer starts with a layout plan in Qwen's think block (measured from the
+# page, src/infographics/promptgen/plans.py), so the model learns to plan positions, then draw.
+# Data: python scripts/make_sft_set.py --short-copies --plans. Used by scripts/train_sft.py.
+model: configs/models/qwen3_5_9b.yaml
+train: data/training/sft_train_short_plans.jsonl
+thinking: true       # think block on in training and in the served model.yaml
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+
+learning_rate: 1.0e-4
+epochs: 6
+batch_size: 1
+grad_accum: 4        # 48 examples -> 12 updates per epoch, 72 in all
+max_length: 13312    # the plan adds up to ~1000 tokens to the longest example
