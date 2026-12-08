@@ -195,9 +195,9 @@ The server has two H100 GPUs. Things we learned setting it up:
 
 ## Where things stand (2026-12-08)
 
-- Done: reward, prompt sets, SFT (3 epochs trained), judge check script.
-- In progress: choosing the best SFT epoch on the val prompts. The first evaluation at
-  temperature 0.2 showed repetition loops (the model repeats one element until the token limit);
-  it is being rerun at temperature 0.7.
-- Next: choose the training judge (Gemma 3 27B first, checked with `check_judge.py`), then GRPO,
-  then the final evaluation on the test set against a frontier model.
+- Done: reward, prompt sets, SFT (v2, 30 examples, 6 epochs; epoch 5 chosen), training judge
+  (Gemma 3 27B, passed `check_judge.py`). Results and server notes:
+  `docs/findings/2026-12-08_sft_and_judge.md`.
+- Known problem: the SFT pages score well on text but look poor (symbols piled up or misplaced,
+  repeated and meaningless shapes). The checklist can't see this; the judge can.
+- Next: a short GRPO trial with the judge; easier icon placement; more approved training pages.

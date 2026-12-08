@@ -1,7 +1,7 @@
 # GRPO (plan Phase 3) from the best SFT epoch. Used by scripts/train_grpo.py. Learning rate, memory
 # split and step count are starting guesses.
 model: configs/models/qwen3_5_9b.yaml
-sft_adapter: checkpoints/sft/sft_lora/checkpoint-FILL_IN   # the best SFT epoch
+sft_adapter: checkpoints/sft/sft_lora_v2/checkpoint-40   # SFT v2 epoch 5, the best on seed_val (docs/findings/2026-12-08_sft_and_judge.md)
 prompts: data/prompts/seed_train.jsonl
 reward: configs/rewards/default.yaml    # weights, and the judge to use
 

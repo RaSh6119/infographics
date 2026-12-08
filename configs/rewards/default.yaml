@@ -4,7 +4,7 @@
 # Changing anything here changes what the policy is trained toward: version it with the run.
 # The checklist formula and thresholds (legible font size, penalties, ...) are constants in rewards/checklist.py.
 
-version: 3
+version: 4   # 4: judge Gemma 3 27B, rubric accepts tiled pages (2026-12-08)
 w_checklist: 0.5
 w_visual: 0.5
 
@@ -18,6 +18,6 @@ checklist:
             "#d4a6cf", "#f7e8c6"]
 
 judge:
-  model: configs/judges/qwen3_vl_8b.yaml
+  model: configs/judges/gemma3_27b.yaml   # passed scripts/check_judge.py (docs/findings/2026-12-08_sft_and_judge.md)
   mode: pairwise           # pairwise (rank within each GRPO group, both orders) or absolute (1-10)
   temperature: 0.0

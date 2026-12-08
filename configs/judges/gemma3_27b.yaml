@@ -1,9 +1,14 @@
-# Candidate training-time visual judge: Gemma 3 27B (instruction-tuned, takes images), already in
-# the server's shared Hugging Face cache. A different family from the Qwen policy, so it shouldn't
-# favour the policy's own style. Served by vLLM on GPU 1 (~55 GB in BF16):
-#   CUDA_VISIBLE_DEVICES=1 vllm serve google/gemma-3-27b-it --revision 005ad3404e59d6023443cb575daa05336842228a \
-#     --port 8001 --max-model-len 16384
-# Pass scripts/check_judge.py before using it for training.
+# Training-time visual judge: Gemma 3 27B (instruction-tuned, takes images). A different family from
+# the Qwen policy, so it shouldn't favour the policy's own style. Passed scripts/check_judge.py on
+# 2026-12-08: approved page preferred 93% against damaged copies, 90% consistent across orders
+# (docs/findings/2026-12-08_sft_and_judge.md).
+#
+# On the 2x H100 server the shared Hugging Face copy lacks the image-processor files and the model is
+# gated, so serve it from a folder of links to the shared files plus preprocessor_config.json and
+# processor_config.json (contents in the findings note), offline, on GPU 1 (~55 GB in BF16):
+#   HF_HUB_OFFLINE=1 VLLM_USE_FLASHINFER_SAMPLER=0 CUDA_VISIBLE_DEVICES=1 vllm serve \
+#     /data2/srahul/models/gemma-3-27b-it --served-model-name google/gemma-3-27b-it \
+#     --port 8001 --max-model-len 16384 --limit-mm-per-prompt '{"image": 2}'
 name: gemma3-27b-judge
 backend: openai_compatible
 model: google/gemma-3-27b-it
