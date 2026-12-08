@@ -137,6 +137,39 @@ Decision: **Gemma 3 27B is the training judge** (`configs/rewards/default.yaml`,
 In GRPO it compares the model's own pages with each other, which are closer in quality than these
 tests, so expect it to be less decisive there.
 
+## 6. Untrained against fine-tuned, head to head: the judge prefers the untrained model
+
+Gemma 3 27B compared the untrained baseline's page (`qwen3.5-9b__t07`) with v2 epoch 5's page
+(`sft_lora_v2-checkpoint-40__t07`) for each of the 24 val prompts, in both orders (48 calls; no
+failures; 20 of 24 pairs got the same answer in both orders).
+
+| Topic | Baseline wins | Epoch 5 wins | Tie |
+|---|---|---|---|
+| 04 side effects (6 prompts) | 6 | 0 | 0 |
+| 07 myths (6) | 6 | 0 | 0 |
+| 09 U=U (6) | 2 | 1 | 3 |
+| 11 normal life (6) | 4 | 1 | 1 |
+| **all (24)** | **18** | **2** | **4** |
+
+**Epoch 5 wins 17% of comparisons.** SFT made the pages more reliable and more on-style by the
+rules (24/24 rendered, higher reward without the judge) but, in the judge's view, worse to look at,
+most clearly on the label-heavy topics. Likely reasons:
+
+- The untrained model draws simple, coherent pages its own way; SFT replaced that with an imitation
+  of the approved pages it can't carry out (section 4).
+- The approved answers lean on the shared symbols, placed in 2,488-unit coordinates; the model
+  learned to use them, badly.
+- 15 pages are too few to learn the approved layouts, but enough to unlearn some of the model's own.
+
+So the reward without the judge (section 3) ranked the models the wrong way round on looks: it
+rewards reliability, labels and palette, not pictures. Not yet checked by eye against these
+verdicts.
+
+Implications: GRPO from the untrained model is now the more promising start (22/24 rendered,
+checklist 0.790, preferred by the judge); continuing from the current SFT checkpoint is not. SFT
+needs rethinking before it's used again: a lighter touch (fewer steps, lower learning rate), easier
+icon placement, more approved pages.
+
 ## Server notes from these runs
 
 - vLLM: `VLLM_USE_FLASHINFER_SAMPLER=0` (FlashInfer fails to compile its sampler on this server).
@@ -168,8 +201,8 @@ tests, so expect it to be less decisive there.
 
 ## Open questions and next steps
 
-- A short GRPO trial from v2 epoch 5 with the Gemma judge: does the judge-driven reward visibly
-  improve the pictures?
+- A short GRPO trial with the Gemma judge, from the untrained model (section 6), not from v2 epoch 5.
+- Check the head-to-head verdicts by eye (for example seed_04 from both runs).
 - Make placement easy: all shared symbols as square icons placed with x, y, width and height in
   the page's own units, with the approved answers rewritten the same way.
 - More approved training pages (frontier model with the clinic's final prompt, filtered by the
