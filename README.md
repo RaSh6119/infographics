@@ -3,6 +3,8 @@
 Compares six ways of generating infographics across local and frontier models, scored by the same
 five automated metrics. The full design is in [docs/](docs/).
 
+**New to the project? Start with [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md).**
+
 ## Layout
 
 ```
@@ -87,8 +89,9 @@ listed at the top of the script. `results/review/` is gitignored.
 
 ## Fine-tuning, Phase 1: prompt set and rewards
 
-Training data comes from the 16 clinician-approved pages in `data/infographics_html/`, described
-in `seeds.jsonl` (12 train, 4 held out for validation). The PrEP worksheet is the test set.
+Training data comes from the 22 clinician-approved pages in `data/infographics_html/`, described
+in `seeds.jsonl`: 15 train, 4 held out for validation, and 3 test reference pages (20-22) that are
+never trained on. The PrEP worksheet is the test set.
 
 ```bash
 # shared symbol library from the gold pages: symbols.{svg,css,json} (rerun if the pages change)
@@ -115,8 +118,8 @@ python scripts/calibrate_reward.py --out results/calibration/gold.jsonl
 - `src/infographics/rewards/`: render gate, rule checklist (`checklist.py`, reads only text a reader
   can see, via `page_text.py`) and VLM ranking within each GRPO group (`visual_judge.py`).
   `reward.py` combines them and exposes a TRL reward function. Weights and thresholds:
-  `configs/rewards/default.yaml`. The training judge is `configs/judges/qwen3_vl_8b.yaml`
-  (pin its checkpoint first); evaluation uses a frontier judge instead.
+  `configs/rewards/default.yaml`. The training judge is chosen with `scripts/check_judge.py`
+  (candidates in `configs/judges/`, Gemma 3 27B first); evaluation uses a frontier judge instead.
 - Prompts in the test split load only with `load_prompts(path, allow_test=True)`.
 
 ## Known issues
