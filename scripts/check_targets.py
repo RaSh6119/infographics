@@ -40,6 +40,15 @@ from infographics.promptgen.sft import ft_system_prompt  # noqa: E402
 from train_sft import build_trainer  # noqa: E402
 
 
+def first_difference(a: str, b: str) -> dict | None:
+    """Where two texts first differ, with some context from each; None if they are equal."""
+    if a == b:
+        return None
+    at = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+    return {"at": at, "lengths": [len(a), len(b)], "trained": a[max(0, at - 80):at + 80],
+            "answer": b[max(0, at - 80):at + 80]}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("--config", required=True, type=Path)
@@ -75,7 +84,7 @@ def main() -> None:
 
         answer = record["messages"][2]
         html, reasoning = answer["content"], answer.get("reasoning_content")
-        glue = trained.replace(html, "[HTML]")
+        glue = trained.replace(html.strip(), "[HTML]")
         if reasoning:
             glue = glue.replace(reasoning, "[REASONING]")
         glues[glue] = glues.get(glue, 0) + 1
@@ -101,7 +110,9 @@ def main() -> None:
             "id": record["id"],
             "tokens": len(ids),
             "trained": len(trained_ids),
-            "html": html in trained and trained_html == html.strip(),
+            # The chat template trims the answer (content|trim), so compare without end whitespace.
+            "html": trained_html == html.strip(),
+            "html_mismatch": first_difference(trained_html, html.strip()),
             "reasoning": (reasoning in trained) if reasoning else None,
             "eos": eos_id in trained_ids[-2:],  # the template may add "\n" after the end token
             "contiguous": trained_at == list(range(first, first + len(trained_at))),
@@ -136,6 +147,13 @@ def main() -> None:
     print("\nTrained text around the answer (what besides the answer gets a loss):")
     for glue, count in glues.items():
         print(f"  {count} examples: {glue[:300]!r}" + (" ..." if len(glue) > 300 else ""))
+    for r in rows:
+        if r["html_mismatch"]:
+            m = r["html_mismatch"]
+            print(f"\n{r['id']}: trained HTML differs from the answer at character {m['at']} "
+                  f"(lengths {m['lengths'][0]} vs {m['lengths'][1]})\n  trained: {m['trained']!r}"
+                  f"\n  answer:  {m['answer']!r}")
+            break
     for r in rows:
         if r["prompt_mismatch"]:
             m = r["prompt_mismatch"]
