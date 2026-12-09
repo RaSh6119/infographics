@@ -30,23 +30,15 @@ from infographics.training.data import sft_rows  # noqa: E402
 from infographics.training.serving import write_model_configs  # noqa: E402
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    parser.add_argument("--config", required=True, type=Path)
-    parser.add_argument("--run-name", help="defaults to the config file's name")
-    parser.add_argument("--max-steps", type=int, default=-1, help="stop early, for a quick test")
-    parser.add_argument("--show-example", action="store_true",
-                        help="print the first example as the trainer sees it, then stop")
-    args = parser.parse_args()
-
+def build_trainer(config: dict, out_dir: Path, max_steps: int = -1):
+    """The trainer for a training config, with its dataset tokenized. Returns (trainer, model_config),
+    model_config with thinking switched on if the config asks for it. Also used by
+    scripts/check_targets.py, so the checks see exactly the tokens training sees."""
     from datasets import Dataset
     from peft import LoraConfig
     from trl import SFTConfig, SFTTrainer
 
-    config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     model_config = load_model_config(ROOT / config["model"])
-    run_name = args.run_name or args.config.stem
-    out_dir = ROOT / "checkpoints" / "sft" / run_name
 
     if config.get("thinking"):  # think block on, in training and in the served model.yaml
         extra = dict(model_config.get("extra_body", {}))
@@ -80,7 +72,7 @@ def main() -> None:
             model_init_kwargs={"revision": model_config["checkpoint"], "dtype": "bfloat16"},
             learning_rate=config["learning_rate"],
             num_train_epochs=config["epochs"],
-            max_steps=args.max_steps,
+            max_steps=max_steps,
             per_device_train_batch_size=config["batch_size"],
             gradient_accumulation_steps=config["grad_accum"],
             max_length=config["max_length"],
@@ -91,6 +83,22 @@ def main() -> None:
             report_to="none",
         ),
     )
+    return trainer, model_config
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    parser.add_argument("--config", required=True, type=Path)
+    parser.add_argument("--run-name", help="defaults to the config file's name")
+    parser.add_argument("--max-steps", type=int, default=-1, help="stop early, for a quick test")
+    parser.add_argument("--show-example", action="store_true",
+                        help="print the first example as the trainer sees it, then stop")
+    args = parser.parse_args()
+
+    config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
+    run_name = args.run_name or args.config.stem
+    out_dir = ROOT / "checkpoints" / "sft" / run_name
+    trainer, model_config = build_trainer(config, out_dir, args.max_steps)
 
     if args.show_example:
         example = trainer.train_dataset[0]
