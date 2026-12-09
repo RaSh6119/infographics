@@ -50,7 +50,8 @@ def main() -> None:
     config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     run_name = args.run_name or args.config.stem
     trainer, model_config = build_trainer(config, ROOT / "checkpoints" / "sft" / run_name)
-    tokenizer = trainer.processing_class
+    processor = trainer.processing_class  # Qwen3.5 loads as a vision-language model: a processor
+    tokenizer = getattr(processor, "tokenizer", processor)
     eos_id = tokenizer.convert_tokens_to_ids("<|im_end|>")
     template_kwargs = model_config.get("extra_body", {}).get("chat_template_kwargs", {})
     thinking = bool(template_kwargs.get("enable_thinking"))
@@ -62,7 +63,7 @@ def main() -> None:
         sys.exit(f"{len(records)} records but {len(trainer.train_dataset)} dataset rows")
     args.out.mkdir(parents=True, exist_ok=True)
 
-    rows, glues = [], {}
+    rows, glues, templates_agree = [], {}, []
     for record, example in zip(records, trainer.train_dataset):
         batch = trainer.data_collator([example])
         ids = batch["input_ids"][0].tolist()
@@ -85,6 +86,13 @@ def main() -> None:
 
         generation = tokenizer.apply_chat_template(record["messages"][:2], tokenize=False,
                                                    add_generation_prompt=True, **template_kwargs)
+        if processor is not tokenizer:  # vLLM may use either template: they must agree
+            try:
+                via_processor = processor.apply_chat_template(record["messages"][:2], tokenize=False,
+                                                              add_generation_prompt=True, **template_kwargs)
+            except Exception as error:  # noqa: BLE001
+                via_processor = f"(processor template failed: {error})"
+            templates_agree.append(via_processor == generation)
         prompt = tokenizer.decode(ids[:first], skip_special_tokens=False)
         mismatch = next((i for i, (a, b) in enumerate(zip(prompt, generation)) if a != b),
                         None if len(prompt) == len(generation) else min(len(prompt), len(generation)))
@@ -122,6 +130,9 @@ def main() -> None:
         f"{c} {sum(1 for r in rows if r[c])}/{sum(1 for r in rows if r[c] is not None)}" for c in checks))
     print(f"\nThinking in training: {thinking}. Served model.yaml files with the same setting: "
           f"{sum(served.values())}/{len(served)}" + ("" if served else " (no checkpoints found)"))
+    if templates_agree:
+        print(f"Processor and tokenizer chat templates give the same prompt: "
+              f"{sum(templates_agree)}/{len(templates_agree)}")
     print("\nTrained text around the answer (what besides the answer gets a loss):")
     for glue, count in glues.items():
         print(f"  {count} examples: {glue[:300]!r}" + (" ..." if len(glue) > 300 else ""))
