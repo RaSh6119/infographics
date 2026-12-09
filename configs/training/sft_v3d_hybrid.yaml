@@ -1,0 +1,19 @@
+# SFT v3d: as v3b, but each think block starts with a short design-reasoning paragraph (seven steps in
+# words) before the measured layout plan. Hand-edited data, not built by make_sft_set.py:
+# data/training/sft_train_short_hybrid.jsonl (prompts, HTML and plans identical to v3b's file) and
+# data/training/sft_val_hybrid.jsonl (pages 04, 07, 09, 11; for measure_tokens.py, not read here).
+# Used by scripts/train_sft.py.
+model: configs/models/qwen3_5_9b.yaml
+train: data/training/sft_train_short_hybrid.jsonl
+thinking: true       # think block on in training and in the served model.yaml
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+
+learning_rate: 1.0e-4
+epochs: 6
+batch_size: 1
+grad_accum: 4        # 48 examples -> 12 updates per epoch, 72 in all
+max_length: 13312    # longest example ~12,250 tokens with the reasoning (seed_08); v3b's was ~12,080

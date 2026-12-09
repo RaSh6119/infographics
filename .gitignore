@@ -58,6 +58,9 @@ data/icons/*
 !data/icons/supplementary/
 data/training/*
 !data/training/.gitkeep
+# Hand-edited hybrid SFT data (design reasoning + plan); no script rebuilds it, so it is committed
+!data/training/sft_train_short_hybrid.jsonl
+!data/training/sft_val_hybrid.jsonl
 # Setup 2's reference pages come from the reference PDF, which isn't ours to publish
 data/few_shot/*
 !data/few_shot/.gitkeep
