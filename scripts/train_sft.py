@@ -12,6 +12,7 @@ Optional config keys:
     thinking: true   train with Qwen's think block on (for answers with a plan, make_sft_set.py
                      --plans); the written model.yaml then asks for thinking at generation too
     kl_beta: 0.1     add beta x KL(fine-tuned || base) on the answer tokens (training/kl_sft.py)
+    save_steps: 20   save a checkpoint every 20 updates instead of every epoch
 """
 
 from __future__ import annotations
@@ -79,7 +80,9 @@ def build_trainer(config: dict, out_dir: Path, max_steps: int = -1):
             bf16=True,
             gradient_checkpointing=True,
             logging_steps=1,
-            save_strategy="epoch",
+            # save_steps: N saves every N updates instead of every epoch (long runs on tiny sets)
+            save_strategy="steps" if config.get("save_steps") else "epoch",
+            save_steps=config.get("save_steps") or 500,
             report_to="none",
         ),
     )

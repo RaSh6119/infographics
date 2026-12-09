@@ -1,0 +1,18 @@
+# Overfitting test (target checks, Part 2): can the current setup learn its training pages at all?
+# 10 approved pages (8 illustration, 2 card), HTML only (no think block), the same LoRA settings as every SFT run, trained far past the
+# usual 6 epochs until the loss is near zero. Data: scripts/make_overfit_sets.py. Used by
+# scripts/train_sft.py. One H100: about 30 minutes.
+model: configs/models/qwen3_5_9b.yaml
+train: data/training/overfit_10.jsonl
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+
+learning_rate: 1.0e-4
+epochs: 30
+batch_size: 1
+grad_accum: 1         # 300 updates (30 epochs)
+save_steps: 100       # checkpoints along the way, for the loss-vs-reproduction curve
+max_length: 13312
