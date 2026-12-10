@@ -12,6 +12,10 @@ normalized gold page without the shared symbols, as in training). Measures:
     placed       share of the target's labels drawn within 20 px of their target position
     label_px     median distance of the labels found from their target positions, in px
     pixels       share of pixels that differ between the two renders (both with the symbols added)
+    first_diff   where the body (from <body) first differs from the target's: position as a share of
+                 the target body's length, and what was being written there (number, markup or text; for a number,
+                 the attribute it belongs to, e.g. d, x, transform). Printed for trained pages,
+                 where the target is the one right answer.
 
 Pages a model trained on are reported apart from the others (the control): the run's training set is
 found from its name (overfit_1... -> data/training/overfit_1.jsonl). Per-page results go to
@@ -91,6 +95,38 @@ def pixel_diff(a: Path, b: Path) -> float | None:
     return 100 * d.histogram()[255] / (ia.width * ia.height)
 
 
+def first_difference(output: str, target: str) -> dict | None:
+    """Where output first leaves target, and what kind of token the target had there. The doctype's
+    case is ignored: the gold pages spell it both ways and browsers treat them alike."""
+    output, target = (re.sub(r"^<!doctype", "<!DOCTYPE", t, flags=re.I) for t in (output, target))
+    n = min(len(output), len(target))
+    i = next((k for k in range(n) if output[k] != target[k]), n)
+    if i == len(target) and len(output) == len(target):
+        return None  # identical
+    numeric = set("0123456789.-")
+    a, b = target[i: i + 1], output[i: i + 1]  # the characters that differ (one may be empty)
+    in_tag = target.rfind("<", 0, i) > target.rfind(">", 0, i)
+    if (a.isdigit() or b.isdigit() or target[i - 1: i].isdigit()) and (a in numeric or b in numeric):
+        kind = "number"
+    elif in_tag:
+        kind = "markup"
+    else:
+        kind = "text"
+    attr = None
+    if in_tag:  # the attribute being written: the last name=" before the position
+        match = re.search(r"([\w:-]+)=\"[^\"]*$", target[target.rfind("<", 0, i): i])
+        attr = match.group(1) if match else None
+    return {"pct": round(100 * i / max(len(target), 1), 1), "kind": kind, "attr": attr,
+            "target": target[max(0, i - 40): i + 40], "output": output[max(0, i - 40): i + 40]}
+
+
+def split_body(html: str) -> tuple[str, str]:
+    """(everything before <body, the rest). The gold pages' headers come in a few variants that look
+    the same on screen, so the first difference is looked for in the body."""
+    k = html.lower().find("<body")
+    return (html[:k], html[k:]) if k >= 0 else ("", html)
+
+
 def label_match(target: list, output: list) -> tuple[float, float, float | None]:
     if not target:
         return 1.0, 1.0, None
@@ -132,6 +168,11 @@ async def main() -> None:
                 reply = raw_path.read_text(encoding="utf-8")
                 html = extract_html(reply)
                 row = {"page": pid, "trained": pid in trained, "finished": "</html>" in reply[-500:].lower()}
+                out = (html or reply).strip()
+                out_head, out_body = split_body(out)
+                gold_head, gold_body = split_body(target)
+                row["head_same"] = out_head.lower() == gold_head.lower()
+                row["first_diff"] = first_difference(out_body, gold_body)
                 if html is None:
                     row.update(exact=False, similarity=0.0, labels=0.0, placed=0.0, label_px=None, pixels=None)
                 else:
@@ -160,6 +201,21 @@ async def main() -> None:
         print(f"{name:44}{group:>8}{len(rows):>4}{sum(r['finished'] for r in rows):>7}/{len(rows):<2}"
               f"{sum(r['exact'] for r in rows):>7}{mean(rows, 'similarity'):>9.1f}{mean(rows, 'labels'):>8.2f}"
               f"{mean(rows, 'placed'):>8.2f}{mean(rows, 'label_px'):>10.1f}{mean(rows, 'pixels'):>10.1f}")
+
+    # Trained pages that were not reproduced: where they first went wrong
+    misses = [(name, r) for name, group, rows in summaries if group == "trained" for r in rows if r["first_diff"]]
+    if misses:
+        print(f"\nFirst difference in the body, trained pages ({len(misses)} not exact): position in the "
+              "body, what the gold page had there (head: header the same as gold, ignoring case)")
+        print(f"{'run':44}{'page':>10}{'head':>6}{'at %':>7}  {'kind':8}{'attribute':12}gold | generated")
+        for name, r in misses:
+            d = r["first_diff"]
+            show = lambda s: s[30:60].replace("\n", "\\n")  # noqa: E731 (10 characters before, 20 after)
+            print(f"{name:44}{r['page']:>10}{'same' if r['head_same'] else 'diff':>6}{d['pct']:>7.1f}  {d['kind']:8}{d['attr'] or '-':12}"
+                  f"{show(d['target'])} | {show(d['output'])}")
+        kinds = statistics.multimode([r["first_diff"]["kind"] for _, r in misses])
+        print(f"most common kind: {', '.join(kinds)}; median position "
+              f"{statistics.median(r['first_diff']['pct'] for _, r in misses):.1f}% into the body")
 
 
 if __name__ == "__main__":

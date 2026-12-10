@@ -1,0 +1,18 @@
+# Overfitting test (target checks, Part 2), follow-up: overfit_48 reached 98.5% token accuracy after
+# 10 epochs and reproduced only 4 of 15 pages (the short card pages). Same set and settings, 30 epochs,
+# to tell undertraining (pages come out exact once accuracy reaches 100%) from page length (long
+# pages still go wrong). Data: scripts/make_overfit_sets.py. One H100: about 2 h 15 min.
+model: configs/models/qwen3_5_9b.yaml
+train: data/training/overfit_48.jsonl
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+
+learning_rate: 1.0e-4
+epochs: 30
+batch_size: 1
+grad_accum: 4         # 360 updates (30 epochs)
+save_steps: 120       # epochs 10, 20, 30
+max_length: 13312
