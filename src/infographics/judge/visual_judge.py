@@ -1,9 +1,9 @@
-"""Visual quality and appropriateness from a VLM judge (plan Phase 1, reward step 3).
+"""Visual quality and appropriateness from a VLM judge. Evaluation only: not part of the training reward.
 
-Pairwise (default): within one GRPO group, every pair of rendered pages is compared, in both
-orders to cancel position bias, and each page scores its share of points (win 1, tie 0.5). This is
-"rank, don't score" (UI2Code^N): relative judgements from a small judge are more reliable than
-absolute ones. A group of G pages costs G(G-1) judge calls with both orders.
+Pairwise (default): within one group of pages for the same prompt, every pair of rendered pages
+is compared, in both orders to cancel position bias, and each page scores its share of points
+(win 1, tie 0.5). This is "rank, don't score" (UI2Code^N): relative judgements from a small judge
+are more reliable than absolute ones. A group of G pages costs G(G-1) judge calls with both orders.
 
 Absolute (Ablation 3): each page gets a 1-10 score, mapped to 0-1.
 

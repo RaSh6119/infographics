@@ -1,12 +1,12 @@
-"""The full Phase 1 reward: render gate -> checklist score -> visual rank.
+"""The Phase 1 reward: render gate -> checklist score. No visual judge (that is evaluation only, in
+src/infographics/judge/).
 
-    reward = gate * supported * (w_checklist * checklist + w_visual * visual) / (w_checklist + w_visual)
+    reward = gate * supported * checklist
 
 supported (0-1) drops for text the prompt didn't give (rewards/checklist.py).
 gate is 1 when the reply holds HTML that renders without failures (src/infographics/harness/
 renderer.py) and draws no text the checklist can't read (FORBIDDEN), else 0. Rendering and the checklist run in worker processes, each with its own
 browser, because one GRPO step renders batch x group pages (16 x 5 = 80 in WebCatalyst's setup).
-The judge then ranks the rendered pages within each prompt's group.
 
 Two ways in:
     RewardScorer.score(prompts, replies)   for Method A's filtering and for evaluation
@@ -24,7 +24,6 @@ import multiprocessing
 import re
 import shutil
 import traceback
-from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -39,7 +38,6 @@ from infographics.harness.symbols import inject_library
 
 from .checklist import score_checklist
 from .page_text import analyze_page
-from .visual_judge import LONE_PAGE_SCORE, VisualJudge, judge_from_config
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CONFIG = ROOT / "configs" / "rewards" / "default.yaml"
@@ -47,11 +45,8 @@ DEFAULT_CONFIG = ROOT / "configs" / "rewards" / "default.yaml"
 
 def load_reward_config(path: str | Path = DEFAULT_CONFIG) -> dict[str, Any]:
     config = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    for key in ("w_checklist", "w_visual", "checklist"):
-        if key not in config:
-            raise ValueError(f"{path}: missing {key!r}")
-    if config["w_checklist"] < 0 or config["w_visual"] < 0 or config["w_checklist"] + config["w_visual"] == 0:
-        raise ValueError(f"{path}: weights must be non-negative and not both 0")
+    if "checklist" not in config:
+        raise ValueError(f"{path}: missing 'checklist'")
     return config
 
 
@@ -64,14 +59,11 @@ class PageScore:
     checklist: float | None = None
     checklist_components: dict[str, float | None] = field(default_factory=dict)
     checklist_details: dict[str, Any] = field(default_factory=dict)
-    visual: float | None = None
     reward: float = 0.0
 
     def to_dict(self) -> dict:
         return asdict(self)
 
-
-MAX_JUDGE_FAILURES = 0.1  # share of a step's judge calls; above it, training stops
 
 # Ways to draw text that the checklist can't read. The system prompt forbids them.
 FORBIDDEN = {
@@ -155,15 +147,11 @@ class RewardScorer:
         self,
         config: dict[str, Any],
         out_dir: str | Path,
-        judge: VisualJudge | None = None,
         workers: int = 8,
         render_timeout_s: float = 30.0,
     ):
         self.config = config
         self.out_dir = Path(out_dir)
-        self.judge = judge if config["w_visual"] > 0 else None
-        if config["w_visual"] > 0 and judge is None:
-            raise ValueError("w_visual > 0 needs a judge (or set w_visual: 0 for checklist only)")
         self.workers = workers
         self._pool = (
             # spawn, not fork: the trainer process holds CUDA state that must not be forked
@@ -187,7 +175,7 @@ class RewardScorer:
         self.close()
 
     def score(self, prompts: list[Prompt], replies: list[str], batch_dir: str | Path) -> list[PageScore]:
-        """Score replies[i], made from prompts[i]. Pages from the same prompt id form one group."""
+        """Score replies[i], made from prompts[i]."""
         if len(prompts) != len(replies):
             raise ValueError("prompts and replies differ in length")
         batch_dir = Path(batch_dir)
@@ -200,26 +188,12 @@ class RewardScorer:
         else:
             results = list(self._pool.map(_score_task, tasks))
 
-        if self.judge is not None:
-            groups: dict[str, list[int]] = defaultdict(list)
-            for n, prompt in enumerate(prompts):
-                groups[prompt.id].append(n)
-            for prompt_id, members in groups.items():
-                pngs = [results[n].png if results[n].gate else None for n in members]
-                visual = self.judge.score_group(prompts[members[0]], pngs)
-                for n, score in zip(members, visual):
-                    results[n].visual = score
-
-        w_c, w_v = self.config["w_checklist"], self.config["w_visual"]
         for result in results:
             if not result.gate:
                 result.reward = 0.0
                 continue
-            visual = result.visual if result.visual is not None else LONE_PAGE_SCORE
-            visual_part = w_v * visual if self.judge is not None else 0.0
-            weight = w_c + (w_v if self.judge is not None else 0.0)
             supported = result.checklist_components["supported"]
-            result.reward = round(supported * (w_c * result.checklist + visual_part) / weight, 6)
+            result.reward = round(supported * result.checklist, 6)
         return results
 
 
@@ -247,7 +221,6 @@ class InfographicReward:
         prompts_by_id: dict[str, Prompt],
         config: dict[str, Any],
         out_dir: str | Path,
-        judge: VisualJudge | None = None,
         workers: int = 8,
         keep_every: int = 10,
     ):
@@ -256,24 +229,15 @@ class InfographicReward:
         self.prompts_by_id = prompts_by_id
         self.out_dir = Path(out_dir)
         self.out_dir.mkdir(parents=True, exist_ok=True)
-        self.scorer = RewardScorer(config, self.out_dir, judge=judge, workers=workers)
+        self.scorer = RewardScorer(config, self.out_dir, workers=workers)
         self.keep_every = keep_every
         self.calls = 0
-
-    def _judge_failures(self) -> tuple[int, int]:
-        stats = self.scorer.judge.stats if self.scorer.judge else None
-        return (stats.errors + stats.unparsed, stats.calls) if stats else (0, 0)
 
     def __call__(self, prompts, completions, prompt_id: list[str], **kwargs) -> list[float]:
         batch_prompts = [self.prompts_by_id[i] for i in prompt_id]
         replies = [reply_text(c) for c in completions]
         batch_dir = self.out_dir / f"call_{self.calls:05d}"
-        failed_before, calls_before = self._judge_failures()
         results = self.scorer.score(batch_prompts, replies, batch_dir)
-        failed, calls = (after - before for after, before in
-                         zip(self._judge_failures(), (failed_before, calls_before)))
-        if failed > MAX_JUDGE_FAILURES * calls:  # failed calls score as ties: don't train on them
-            raise RuntimeError(f"{failed} of {calls} judge calls failed or couldn't be parsed")
 
         with open(self.out_dir / "rewards.jsonl", "a", encoding="utf-8") as log:
             for n, result in enumerate(results):
@@ -299,7 +263,4 @@ def build_reward(
     keep_every: int = 10,
 ) -> InfographicReward:
     config = load_reward_config(config_path)
-    judge = judge_from_config(config["judge"]) if config["w_visual"] > 0 else None
-    return InfographicReward(
-        {p.id: p for p in prompts}, config, out_dir, judge=judge, workers=workers, keep_every=keep_every
-    )
+    return InfographicReward({p.id: p for p in prompts}, config, out_dir, workers=workers, keep_every=keep_every)

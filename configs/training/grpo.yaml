@@ -3,7 +3,7 @@
 model: configs/models/qwen3_5_9b.yaml
 sft_adapter: checkpoints/sft/sft_lora_v2/checkpoint-40   # SFT v2 epoch 5, the best on seed_val (docs/findings/2026-12-08_sft_and_judge.md)
 prompts: data/prompts/seed_train.jsonl
-reward: configs/rewards/default.yaml    # weights, and the judge to use
+reward: configs/rewards/default.yaml
 
 lora:
   r: 16
@@ -12,7 +12,7 @@ lora:
 learning_rate: 1.0e-5
 max_steps: 75            # about two passes over the 300 prompts
 prompts_per_step: 8
-pages_per_prompt: 6      # the group the judge ranks
+pages_per_prompt: 6      # the GRPO group
 batch_size: 2            # pages per backward pass; lower it if GPU 0 runs out of memory
 max_completion: 9216     # tokens per page; the longest gold answer is 8689 (scripts/measure_tokens.py)
 max_model_length: 12288  # prompt (at most 2834) + page

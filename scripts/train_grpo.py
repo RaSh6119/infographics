@@ -1,12 +1,9 @@
 """GRPO from the best SFT epoch, with the fine-tuning reward (plan Phase 3).
 
-    # GPU 1: the judge server (see configs/judges/). GPU 0:
     CUDA_VISIBLE_DEVICES=0 python scripts/train_grpo.py --config configs/training/grpo.yaml --max-steps 2
     CUDA_VISIBLE_DEVICES=0 python scripts/train_grpo.py --config configs/training/grpo.yaml
-    ... --no-judge    # checklist-only reward: Ablation 2, or a test without the judge server
 
-Each step writes pages_per_prompt pages for prompts_per_step prompts, scores them all together (so
-the judge sees whole groups), then updates a new LoRA on top of the merged SFT model. Adapters go to
+Each step writes pages_per_prompt pages for prompts_per_step prompts, scores them all together, then updates a new LoRA on top of the merged SFT model. Adapters go to
 checkpoints/grpo/<run>/checkpoint-<step>/; every page's scores and some sample pages to rewards/.
 """
 
@@ -23,7 +20,6 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from infographics.backends.factory import load_model_config  # noqa: E402
 from infographics.rewards.reward import InfographicReward, load_reward_config  # noqa: E402
-from infographics.rewards.visual_judge import judge_from_config  # noqa: E402
 from infographics.training.data import grpo_rows  # noqa: E402
 from infographics.training.serving import write_model_configs  # noqa: E402
 
@@ -49,13 +45,12 @@ def main() -> None:
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--run-name", help="defaults to the config file's name")
     parser.add_argument("--max-steps", type=int, help="override the config, for a quick test")
-    parser.add_argument("--no-judge", action="store_true", help="checklist-only reward")
     args = parser.parse_args()
 
     config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     model_config = load_model_config(ROOT / config["model"])
     adapter = ROOT / config["sft_adapter"]
-    run_name = args.run_name or args.config.stem + ("_nojudge" if args.no_judge else "")
+    run_name = args.run_name or args.config.stem
     out_dir = ROOT / "checkpoints" / "grpo" / run_name
     pages = config["prompts_per_step"] * config["pages_per_prompt"]
     if not adapter.exists():
@@ -67,10 +62,7 @@ def main() -> None:
 
     rows, prompts = grpo_rows(ROOT / config["prompts"])
     reward_config = load_reward_config(ROOT / config["reward"])
-    if args.no_judge:
-        reward_config["w_visual"] = 0.0
-    judge = judge_from_config(reward_config["judge"]) if reward_config["w_visual"] > 0 else None
-    reward = InfographicReward({p.id: p for p in prompts}, reward_config, out_dir / "rewards", judge=judge)
+    reward = InfographicReward({p.id: p for p in prompts}, reward_config, out_dir / "rewards")
 
     from datasets import Dataset
     from peft import LoraConfig
@@ -112,8 +104,6 @@ def main() -> None:
         trainer.train()
     finally:
         reward.close()
-        if judge is not None:
-            print("judge:", judge.stats.to_dict())
     print("\nServe the checkpoints for evaluation:\n  "
           + write_model_configs(out_dir, run_name, model_config, str(base), config["lora"]["r"]))
 

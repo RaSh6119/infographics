@@ -115,11 +115,11 @@ python scripts/calibrate_reward.py --out results/calibration/gold.jsonl
   the definitions before rendering. `configs/system_prompt.md` stays unchanged for setups 1-5.
 - Blueprints in the fact bank start `approved: false`; the script refuses them until they are
   reviewed (`--allow-draft` builds an unlocked set for pipeline tests only).
-- `src/infographics/rewards/`: render gate, rule checklist (`checklist.py`, reads only text a reader
-  can see, via `page_text.py`) and VLM ranking within each GRPO group (`visual_judge.py`).
-  `reward.py` combines them and exposes a TRL reward function. Weights and thresholds:
-  `configs/rewards/default.yaml`. The training judge is chosen with `scripts/check_judge.py`
-  (candidates in `configs/judges/`, Gemma 3 27B first); evaluation uses a frontier judge instead.
+- `src/infographics/rewards/`: render gate and rule checklist (`checklist.py`, reads only text a
+  reader can see, via `page_text.py`). `reward.py` combines them and exposes a TRL reward function.
+  Thresholds: `configs/rewards/default.yaml`.
+- `src/infographics/judge/`: the VLM judge (`visual_judge.py`), for evaluation only; it is not part
+  of the reward. Checked with `scripts/check_judge.py` (models in `configs/judges/`).
 - Prompts in the test split load only with `load_prompts(path, allow_test=True)`.
 
 ## Known issues

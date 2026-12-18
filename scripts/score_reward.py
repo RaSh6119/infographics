@@ -1,7 +1,6 @@
 """Score finished runs (from scripts/run_setup.py) with the fine-tuning reward, plus a copying check.
 
-    python scripts/score_reward.py runs/seed_val/s6_finetuned__*            # checklist only
-    python scripts/score_reward.py runs/seed_val/s6_finetuned__* --judge    # with the visual judge
+    python scripts/score_reward.py runs/seed_val/s6_finetuned__*
 
 Copying: each page's highest text similarity (0-100) to a training gold page. Val prompts are new
 topics, so a val page near 100 means the model is reproducing a training page.
@@ -26,17 +25,16 @@ from infographics.harness.prompts import load_prompts  # noqa: E402
 from infographics.harness.symbols import strip_library  # noqa: E402
 from infographics.promptgen.seeds import gold_html, load_seeds  # noqa: E402
 from infographics.rewards.reward import RewardScorer, load_reward_config  # noqa: E402
-from infographics.rewards.visual_judge import judge_from_config  # noqa: E402
 
 
-def score_run(run_dir: Path, config: dict, judge, golds: list[str]) -> str:
+def score_run(run_dir: Path, config: dict, golds: list[str]) -> str:
     prompts_file = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))["config"]["prompts_file"]
     prompts = {p.id: p for p in load_prompts(ROOT / "data" / "prompts" / prompts_file)}
     samples = sorted(run_dir.glob("*/sample_*/raw_output.txt"))
     batch = [prompts[path.parent.parent.name] for path in samples]
     replies = [path.read_text(encoding="utf-8") for path in samples]
 
-    with RewardScorer(config, run_dir / "reward_renders", judge=judge) as scorer:
+    with RewardScorer(config, run_dir / "reward_renders") as scorer:
         results = scorer.score(batch, replies, run_dir / "reward_renders")
 
     copying = []
@@ -59,16 +57,12 @@ def score_run(run_dir: Path, config: dict, judge, golds: list[str]) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("runs", nargs="+", type=Path)
-    parser.add_argument("--judge", action="store_true", help="add the visual judge from the reward config")
     args = parser.parse_args()
 
     config = load_reward_config()
-    if not args.judge:
-        config["w_visual"] = 0.0
-    judge = judge_from_config(config["judge"]) if args.judge else None
     golds = [strip_library(gold_html(s)) for s in load_seeds() if s["split"] == "train"]
     for run_dir in args.runs:
-        print(score_run(run_dir, config, judge, golds))
+        print(score_run(run_dir, config, golds))
 
 
 if __name__ == "__main__":

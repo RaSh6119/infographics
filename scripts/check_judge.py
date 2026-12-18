@@ -4,7 +4,7 @@
     python scripts/check_judge.py --judge configs/judges/gemma3_27b.yaml  # needs the judge served
 
 Each approved page (data/infographics_html/) is compared with four damaged copies of itself, in
-both orders, with the training rubric (rewards/visual_judge.py):
+both orders, with the judge rubric (src/infographics/judge/visual_judge.py):
 
     no_symbols   every drawing hidden, only the text left
     overlap      all text far too large, so labels overlap and run off the page
@@ -80,7 +80,7 @@ def main() -> None:
     if args.render_only:
         return
 
-    from infographics.rewards.visual_judge import judge_from_config
+    from infographics.judge import judge_from_config
 
     judge = judge_from_config({"model": str(args.judge), "mode": "pairwise", "temperature": 0.0})
     rows = []

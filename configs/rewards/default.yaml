@@ -1,12 +1,11 @@
-# Phase 1 reward: render gate -> checklist score -> visual rank.
-#   reward = gate * supported * (w_checklist * checklist + w_visual * visual) / (w_checklist + w_visual)
-# Ablation 2 (checklist only) sets w_visual: 0. Ablation 3 sets judge.mode: absolute.
+# Phase 1 reward: render gate -> checklist score.
+#   reward = gate * supported * checklist
+# The visual judge is not part of the reward; it is evaluation only (src/infographics/judge/,
+# scripts/check_judge.py, models in configs/judges/).
 # Changing anything here changes what the policy is trained toward: version it with the run.
 # The checklist formula and thresholds (legible font size, penalties, ...) are constants in rewards/checklist.py.
 
-version: 4   # 4: judge Gemma 3 27B, rubric accepts tiled pages (2026-12-08)
-w_checklist: 0.5
-w_visual: 0.5
+version: 5   # 5: judge removed from the reward (2026-12-17). 4: judge Gemma 3 27B, rubric accepts tiled pages (2026-12-08)
 
 checklist:
   # From configs/system_prompt_ft.md: the original palette (configs/system_prompt.md) plus the
@@ -16,8 +15,3 @@ checklist:
             "#bcddee", "#2a76bc", "#7394cd", "#6689aa", "#eed394", "#d3b27e", "#efbb27",
             "#fad51f", "#7768ae", "#569bbe", "#aec45a", "#f4e84d", "#2c5366", "#e3352b",
             "#d4a6cf", "#f7e8c6"]
-
-judge:
-  model: configs/judges/gemma3_27b.yaml   # passed scripts/check_judge.py (docs/findings/2026-12-08_sft_and_judge.md)
-  mode: pairwise           # pairwise (rank within each GRPO group, both orders) or absolute (1-10)
-  temperature: 0.0

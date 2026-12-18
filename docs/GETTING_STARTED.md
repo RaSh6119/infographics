@@ -45,7 +45,8 @@ the raw reply, the HTML and the PNG). Rerunning the same command continues an in
 | `src/infographics/rag/` | Setup 3: icon retrieval |
 | `src/infographics/metrics/` | Scores for the setup comparison (OCR text, embedding similarity) |
 | `src/infographics/promptgen/` | Builds prompt sets: the test set from the PrEP worksheet, training prompts from the approved pages |
-| `src/infographics/rewards/` | The fine-tuning reward (render check, rule checklist, visual judge) |
+| `src/infographics/rewards/` | The fine-tuning reward (render check, rule checklist) |
+| `src/infographics/judge/` | The visual judge, for evaluation only (not part of the reward) |
 | `src/infographics/training/` | Small helpers for SFT and GRPO data and serving checkpoints |
 | `scripts/` | Everything you run. Each script's first lines say what it does and how to call it |
 | `configs/` | Model configs (`models/`), judges (`judges/`), system prompts, reward and training settings |
@@ -64,7 +65,7 @@ In this order; each file starts with a docstring explaining it:
 3. `src/infographics/harness/runner.py` and `scripts/run_setup.py`: the pipeline.
 4. `src/infographics/promptgen/seeds.py`: how approved pages become training prompts.
 5. `src/infographics/harness/symbols.py`: the shared symbol library.
-6. `src/infographics/rewards/reward.py`, then `checklist.py` and `visual_judge.py`: the reward.
+6. `src/infographics/rewards/reward.py`, then `checklist.py`: the reward.
 7. `scripts/train_sft.py` and `scripts/train_grpo.py`: training.
 
 ## The data
@@ -122,7 +123,7 @@ better pages.
 **The reward** (`src/infographics/rewards/`, settings in `configs/rewards/default.yaml`):
 
 ```
-reward    = gate x supported x (0.5 x checklist + 0.5 x visual)
+reward    = gate x supported x checklist
 checklist = 0.5 x required_text + 0.5 x layout x style
 ```
 
@@ -133,7 +134,9 @@ checklist = 0.5 x required_text + 0.5 x layout x style
 - **required_text**: share of the required labels a reader can actually read (drawn, not covered,
   14 px or larger, enough contrast).
 - **layout**: share of the text that is readable; **style**: Arial, the palette, page height.
-- **visual**: a vision model (the judge) compares the 6 pages pairwise, in both orders.
+
+The visual judge (`src/infographics/judge/`) is not part of the reward. It compares rendered pages
+pairwise, in both orders, and is used for evaluation only.
 
 All 22 approved pages score 1.0 on the checklist (`scripts/calibrate_reward.py`), and on every
 one of their GRPO prompt variants. If you change the reward, check that this still holds.
@@ -161,7 +164,7 @@ CUDA_VISIBLE_DEVICES=1 vllm serve Qwen/Qwen3.5-9B --revision <pinned> --enable-l
 # generate pages for one model on the val prompts, then score them
 python scripts/run_setup.py --setup s6_finetuned --model <model config> --prompts data/prompts/seed_val.jsonl
 python scripts/score_reward.py runs/seed_val/<run folder>
-# check a judge model (served on port 8001) before GRPO
+# check a judge model (served on port 8001) before using it for evaluation
 python scripts/check_judge.py --judge configs/judges/gemma3_27b.yaml
 ```
 
