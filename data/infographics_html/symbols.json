@@ -400,6 +400,198 @@
    "description": "medicine bottle with a capsule and a green U=U badge (treatment as prevention)",
    "internal": false,
    "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-labs",
+   "description": "blood test tube and a lab report (testing)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-cd4",
+   "description": "round blood cell marked CD4",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-harder",
+   "description": "grey person with a virus and a red warning badge (harder to fight infections)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-attack",
+   "description": "spiky virus attaching to a round blood cell (HIV attacks the immune system)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-fever",
+   "description": "grey person with a red thermometer (fever)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-fatigue",
+   "description": "grey person with 'Zz' (fatigue)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-throat",
+   "description": "grey person with a red throat (sore throat)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-rash",
+   "description": "grey person with red dots (rash)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-lymph",
+   "description": "grey person with red spots at the neck (swollen lymph nodes)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-aches",
+   "description": "grey person with red lightning bolts (muscle aches)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-nosym",
+   "description": "grey person with a question-mark speech bubble (no symptoms)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-bact",
+   "description": "simple round bacteria (bacterial infection)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-cure",
+   "description": "green check (curable, can be treated)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-shot",
+   "description": "syringe (injection)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-sores",
+   "description": "grey person with red sores",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-discharge",
+   "description": "drops (discharge)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-urinate",
+   "description": "toilet with red lightning bolts (pain or burning when urinating)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-pills",
+   "description": "slate-blue capsules (pills)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-parasite",
+   "description": "oval parasite with a tail",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-virus",
+   "description": "spiky round virus",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-itch",
+   "description": "red wavy lines by a grey person (itching, tingling, burning)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-warts",
+   "description": "small white bumps on a grey skin strip (appearance of warts)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-vaccine",
+   "description": "syringe with a green check (vaccine)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-nocure",
+   "description": "red 'no' sign over a check (no cure)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-pin",
+   "description": "grey person with a red map pin (body locations)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-swatch",
+   "description": "four colour swatches (colour and texture)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-sexpain",
+   "description": "two grey people with a red heart and a warning badge (pain or bleeding with sex)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-flu",
+   "description": "grey person with a thermometer (flu-like symptoms)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-spread",
+   "description": "two grey people with a red heart (spread through sexual contact)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-blisters",
+   "description": "red-ringed blisters on a grey skin strip",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-antiviral",
+   "description": "pill bottle with capsules (antiviral pills)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
+  },
+  {
+   "id": "i-coldsore",
+   "description": "grey head with a small red-ringed sore by the mouth (cold sore)",
+   "internal": false,
+   "viewBox": "0 0 120 120"
   }
  ]
 }
