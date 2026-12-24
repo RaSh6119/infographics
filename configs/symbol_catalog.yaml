@@ -56,7 +56,7 @@ symbols:
   i-pep72:    "stopwatch marked 72h with a capsule (PEP)"
   i-testing:  "calendar with a green check and a blood test tube (regular testing)"
   i-tasp:     "medicine bottle with a capsule and a green U=U badge (treatment as prevention)"
-  # Icons from the 12.17.26 batch, training infographics new_1217/01-08 (HIV basics and STIs)
+  # Icons from the 12.17.26 batch, training seeds n01-n08 (HIV basics and STIs)
   i-attack:    "spiky virus attaching to a round blood cell (HIV attacks the immune system)"
   i-cd4:       "round blood cell marked CD4"
   i-harder:    "grey person with a virus and a red warning badge (harder to fight infections)"

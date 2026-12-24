@@ -72,6 +72,11 @@ def normalize(vectors: np.ndarray) -> np.ndarray:
 
 def hf_embedder(spec: EmbedderSpec, device: str | None = None, batch_size: int = 8) -> Embedder:
     """Load a pinned model from Hugging Face. Downloads it on first use (SigLIP ~1.5 GB, DINOv2 ~350 MB)."""
+    return load_encoders(spec, device, batch_size)[0]
+
+
+def load_encoders(spec: EmbedderSpec, device=None, batch_size=8):
+    """Return the image encoder and an optional lazy text encoder sharing its model."""
     if spec.revision == PLACEHOLDER:
         raise ValueError(
             f"{spec.name}: no pinned revision yet. Run scripts/embed_similarity.py --resolve-revisions "
@@ -102,7 +107,24 @@ def hf_embedder(spec: EmbedderSpec, device: str | None = None, batch_size: int =
             out.append(features.float().cpu().numpy())
         return normalize(np.concatenate(out)) if out else np.zeros((0, 0), np.float32)
 
-    return embed
+    tokenizer = None
+
+    @torch.no_grad()
+    def embed_text(prompt: str) -> np.ndarray:
+        nonlocal tokenizer
+        if tokenizer is None:
+            from transformers import AutoTokenizer
+            tokenizer = AutoTokenizer.from_pretrained(spec.repo, revision=spec.revision)
+        # Pool all windows so long requests aren't silently reduced to the first lines.
+        inputs = tokenizer(prompt.lower(), padding="max_length", truncation=True,
+                           max_length=model.config.text_config.max_position_embeddings,
+                           return_overflowing_tokens=True, return_tensors="pt")
+        features = model.get_text_features(input_ids=inputs["input_ids"].to(device))
+        features = getattr(features, "pooler_output", features)
+        vectors = normalize(features.float().cpu().numpy())
+        return normalize(vectors.mean(axis=0, keepdims=True))[0]
+
+    return embed, embed_text if spec.name == "siglip" else None
 
 
 def image_files(folder: Path) -> list[Path]:

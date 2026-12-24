@@ -84,7 +84,10 @@ audience, items with what each picture shows, layout, which split it belongs to)
 
 Pages 17-22 were made by a frontier model from the "final" prompts in the clinic's evaluation
 prompts document and then approved; `seeds.jsonl` keeps each one's exact prompt as
-`target_topic`. `source/` holds those six files as delivered.
+`target_topic`. `original/2026-12-06/` holds those six files as delivered.
+`original/2026-12-17/` holds the next 17 originals and their prompt PDF. The first eight
+processed pages are in `train/` as seeds n01–n08. The other nine are in `unassigned/`.
+The separate `variants/source/` archive holds the 18 generated layout variants.
 
 ### Prompt sets (`data/prompts/`, JSON Lines, one prompt per line)
 

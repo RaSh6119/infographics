@@ -1,0 +1,17 @@
+model: configs/models/qwen3_5_9b.yaml
+train: data/training/scaling/sft_32.jsonl
+validation: data/training/scaling/sft_val.jsonl
+seed: 42
+thinking: false
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+
+learning_rate: 1.0e-4
+epochs: 20
+batch_size: 1
+grad_accum: 1
+max_length: 13312
+save_epochs: [1, 2, 4, 6, 8, 10, 15, 20]

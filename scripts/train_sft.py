@@ -13,6 +13,8 @@ Optional config keys:
                      --plans); the written model.yaml then asks for thinking at generation too
     kl_beta: 0.1     add beta x KL(fine-tuned || base) on the answer tokens (training/kl_sft.py)
     save_steps: 20   save a checkpoint every 20 updates instead of every epoch
+    save_epochs: [1, 2, 4]   keep only checkpoints at these completed epochs
+    validation: path   measure train and validation loss in evaluation mode every epoch
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ def build_trainer(config: dict, out_dir: Path, max_steps: int = -1):
     scripts/check_targets.py, so the checks see exactly the tokens training sees."""
     from datasets import Dataset
     from peft import LoraConfig
+    from transformers import TrainerCallback
     from trl import SFTConfig, SFTTrainer
 
     model_config = load_model_config(ROOT / config["model"])
@@ -48,13 +51,29 @@ def build_trainer(config: dict, out_dir: Path, max_steps: int = -1):
 
     # Prompt (system + user) and completion (the gold HTML, with any plan as reasoning_content):
     # TRL trains on the completion only.
-    rows = [{"prompt": r["messages"][:2], "completion": r["messages"][2:]} for r in sft_rows(ROOT / config["train"])]
-    planned = sum("reasoning_content" in r["completion"][0] for r in rows)
-    if planned and not config.get("thinking"):
-        sys.exit(f"{planned} answers have a plan but the config doesn't set thinking: true")
     template_kwargs = model_config.get("extra_body", {}).get("chat_template_kwargs")  # e.g. thinking off
-    if template_kwargs:
-        rows = [{**row, "chat_template_kwargs": template_kwargs} for row in rows]
+
+    def dataset(path):
+        rows = []
+        for record in sft_rows(ROOT / path):
+            messages = record["messages"]
+            if "reasoning_content" in messages[2] and not config.get("thinking"):
+                sys.exit(f"{path} contains plans but the config doesn't set thinking: true")
+            row = {"prompt": messages[:2], "completion": messages[2:]}
+            if template_kwargs:
+                row["chat_template_kwargs"] = template_kwargs
+            rows.append(row)
+        return Dataset.from_list(rows)
+
+    train = dataset(config["train"])
+    evaluation = None
+    if config.get("validation"):
+        evaluation = {"train": train, "val": dataset(config["validation"])}
+
+    class SaveEpochs(TrainerCallback):
+        def on_epoch_end(self, args, state, control, **kwargs):
+            control.should_save = state.epoch in config["save_epochs"]
+            return control
 
     trainer_class, extra_args = SFTTrainer, {}
     if config.get("kl_beta"):
@@ -64,7 +83,9 @@ def build_trainer(config: dict, out_dir: Path, max_steps: int = -1):
     trainer = trainer_class(
         **extra_args,
         model=model_config["model"],
-        train_dataset=Dataset.from_list(rows),
+        train_dataset=train,
+        eval_dataset=evaluation,
+        callbacks=[SaveEpochs()] if config.get("save_epochs") else None,
         peft_config=LoraConfig(r=config["lora"]["r"], lora_alpha=config["lora"]["alpha"],
                                lora_dropout=config["lora"]["dropout"], target_modules="all-linear",
                                task_type="CAUSAL_LM"),
@@ -72,6 +93,10 @@ def build_trainer(config: dict, out_dir: Path, max_steps: int = -1):
             output_dir=str(out_dir),
             model_init_kwargs={"revision": model_config["checkpoint"], "dtype": "bfloat16"},
             learning_rate=config["learning_rate"],
+            seed=config.get("seed", 42),
+            eval_strategy="epoch" if evaluation else "no",
+            per_device_eval_batch_size=1,
+            prediction_loss_only=True,
             num_train_epochs=config["epochs"],
             max_steps=max_steps,
             per_device_train_batch_size=config["batch_size"],
@@ -112,9 +137,10 @@ def main() -> None:
         print(tokenizer.decode(trained[:60]))
         return
 
-    longest = max(len(e["input_ids"]) for e in trainer.train_dataset)
-    if longest >= config["max_length"]:
-        sys.exit(f"an example has {longest} tokens; raise max_length above it so no answer is cut")
+    for split, data in (trainer.eval_dataset or {"train": trainer.train_dataset}).items():
+        longest = max(len(e["input_ids"]) for e in data)
+        if longest >= config["max_length"]:
+            sys.exit(f"{split} example has {longest} tokens; raise max_length above it so no answer is cut")
 
     trainer.train()
 
