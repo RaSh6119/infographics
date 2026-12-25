@@ -1,5 +1,30 @@
 # Spatial pilot on training page 06
 
+## Fixed-template follow-up
+
+Run `python scripts/spatial_slots.py --preview` locally to render the three answer
+keys without a model. With the seven models served as below, run on the server
+
+```bash
+python scripts/spatial_slots.py
+tar -czf spatial_slots_06.tar.gz runs/spatial_slots_06
+```
+
+Each model answers original, swap and shuffle once (21 short replies, temperature
+0, seed 42, 128 tokens). The prompt maps clock intervals to numbered slots and
+lists the pairs in the same mixed order for every task. The model returns one
+slot per pair. The renderer places intact original SVG groups in those slots.
+This measures text-based assignment given explicit instructions. It cannot
+establish visual reasoning, memorization or generalization to new pages.
+
+The script resumes from saved JSON replies. In `runs/spatial_slots_06/scores.csv`,
+`slots` and `target` are in original component order. Check `valid` and `exact`
+first. Compare `moved_correct` and `kept_original` against `moved_total` (2 for
+swap, 8 for shuffle). For original use `correct` out of 8. Invalid replies earn
+zero credit and have no PNG. Report those separately from placement errors.
+
+## Free-form SVG pilot
+
 The baseline and all six selected adapters receive two new text prompts each.
 The original labels and picture descriptions stay in training order. A final paragraph
 specifies the requested positions. The references stay out of the model inputs.
