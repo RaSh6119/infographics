@@ -1,5 +1,39 @@
 # Spatial pilot on training page 06
 
+## Five additional pages
+
+Use the same seven-model server described below. Run from the repository root.
+
+```bash
+python scripts/spatial_slots.py --multi
+tar -czf spatial_slots_multi.tar.gz runs/spatial_slots_multi
+```
+
+The optional local command `python scripts/spatial_slots.py --multi --preview`
+renders 30 references in a separate preview directory without calling vLLM.
+
+| Page | Movable groups | First training subset containing this page |
+|---|---|---|
+| 01 | Eight adherence tips in staggered circles | 5 |
+| 17 | Six prevention strategy cards | 5 |
+| 19 | Six visit purpose cards | 20 |
+| n01 | Three lower tiles under the HIV definition | 5 |
+| n02 | Six symptoms in the left panel | 20 |
+
+Each model receives 5 pages × 3 tasks × 2 list orders, giving 210 replies.
+For each page, A and B present the same assignments in different orders.
+The original task preserves the layout, swap exchanges two pairs, and shuffle
+moves every pair. The renderer moves existing groups, keeping all other content fixed.
+
+In `runs/spatial_slots_multi/scores.csv`, compare A and B by model, page and task.
+Compare the `slots` arrays for valid answers, since they are in original component
+order. Report invalid replies separately. Use `correct / total` for the original
+and `moved_correct / moved_total` for changes. Check `kept_original` for returns
+to the training layout. The `seen` flag tracks exact page membership in the SFT
+subset. Compare models on the same pages and separate seen and unseen cases.
+The five pages come from the training pool, so this is exploratory and does
+not replace the held-out test. Page 06 remains a separate clock-based task.
+
 ## Fixed-template follow-up
 
 Run `python scripts/spatial_slots.py --preview` locally to render the three answer
